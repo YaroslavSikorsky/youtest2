@@ -355,6 +355,20 @@ export default {
   border-radius: 50%;
 }
 
+@media (max-width: 760px) {
+  .segmented {
+    display: none;
+  }
+
+  .notes-actions {
+    width: 100%;
+  }
+
+  .notes-actions .btn {
+    width: 100%;
+  }
+}
+
 @media (max-width: 900px) {
   .notes-main {
     padding: 24px 20px 40px;
