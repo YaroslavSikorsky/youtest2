@@ -3,12 +3,16 @@
     <!-- Header -->
     <div class="note-card__header">
       <span class="note-card__dot" :class="statusClass"></span>
-      <div class="note-card__title">{{ note.title || note.type }}</div>
+      <div class="note-card__title">{{ note.title || typeLabel(note.type) }}</div>
 
       <!-- Индикаторы -->
       <div class="note-card__badges">
-        <span v-if="note.done" class="badge badge--done" title="Выполнено">✓</span>
-        <span v-if="note.calendar" class="badge badge--calendar" title="В календаре">📅</span>
+        <span v-if="note.status === 'DONE'" class="badge badge--done" title="Выполнено">
+          <AppIcon name="check" />
+        </span>
+        <span v-if="note.calendar" class="badge badge--calendar" title="В календаре">
+          <AppIcon name="calendar" />
+        </span>
       </div>
     </div>
 
@@ -17,7 +21,7 @@
 
     <!-- Footer -->
     <div class="note-card__footer">
-      <span class="note-card__type">{{ note.type }}</span>
+      <span class="note-card__type" :style="{ color: typeColor(note.type), background: typeColor(note.type) + '1a' }">{{ typeLabel(note.type) }}</span>
       <span class="note-card__date">{{ formattedDate }}</span>
     </div>
 
@@ -27,8 +31,13 @@
 </template>
 
 <script>
+import AppIcon from "@/components/AppIcon.vue";
+import { typeLabel, typeColor } from "@/utils/labels";
+import { parseLocalDate } from "@/utils/date";
+
 export default {
   name: "NoteCard",
+  components: { AppIcon },
   props: {
     note: {
       type: Object,
@@ -36,11 +45,13 @@ export default {
     }
   },
 
+  methods: { typeLabel, typeColor },
+
   computed: {
     formattedDate() {
       if (!this.note.createdAt) return "Без даты";
 
-      const date = new Date(this.note.createdAt);
+      const date = parseLocalDate(this.note.createdAt);
       const now = new Date();
       const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
 
@@ -65,11 +76,14 @@ export default {
 <style scoped>
 .note-card {
   background: var(--ui-surface);
-  border-radius: 12px;
-  padding: 18px 20px;
+  border-radius: var(--ui-radius-lg);
+  padding: 20px 22px 22px;
   border: 1px solid var(--ui-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 0.25s var(--ui-ease),
+    box-shadow 0.25s var(--ui-ease),
+    border-color 0.25s var(--ui-ease);
   display: flex;
   flex-direction: column;
   cursor: pointer;
@@ -78,9 +92,9 @@ export default {
 }
 
 .note-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(107, 124, 255, 0.15);
-  border-color: var(--ui-primary);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--ui-border-strong);
 }
 
 /* HEADER */
@@ -92,36 +106,38 @@ export default {
 }
 
 .note-card__dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  transition: all 0.2s;
+  transition: background-color 0.2s var(--ui-ease);
 }
 
 .note-card__dot.status--todo {
-  background: #fbbf24;
+  background: #d9a441;
 }
 
 .note-card__dot.status--in_progress {
-  background: #3b82f6;
-  animation: pulse 2s infinite;
+  background: var(--ui-accent);
+  animation: pulse 2.4s var(--ui-ease) infinite;
 }
 
 .note-card__dot.status--done {
-  background: #10b981;
+  background: #2f9e6e;
 }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  50% { opacity: 0.4; }
 }
 
 .note-card__title {
-  font-weight: 700;
+  font-weight: 650;
   font-size: 16px;
+  letter-spacing: -0.01em;
   color: var(--ui-text);
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -134,21 +150,26 @@ export default {
 }
 
 .badge {
-  font-size: 14px;
-  padding: 2px 6px;
+  font-size: 13px;
+  padding: 3px 6px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+.badge .app-icon {
+  width: 14px;
+  height: 14px;
+}
+
 .badge--done {
-  background: #d1fae5;
-  color: #065f46;
+  background: #e3f5ec;
+  color: #1d6b4a;
 }
 
 .badge--calendar {
-  background: #dbeafe;
+  background: var(--ui-accent-soft);
   font-size: 12px;
 }
 
@@ -156,8 +177,8 @@ export default {
 .note-card__text {
   font-size: 14px;
   color: var(--ui-text-muted);
-  line-height: 1.5;
-  margin-bottom: 14px;
+  line-height: 1.55;
+  margin-bottom: 16px;
   max-height: 65px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -178,18 +199,18 @@ export default {
 
 .note-card__type {
   font-weight: 600;
-  background: rgba(107, 124, 255, 0.1);
-  color: var(--ui-primary);
-  padding: 4px 10px;
+  background: var(--ui-hover);
+  color: var(--ui-text);
+  padding: 4px 9px;
   border-radius: 6px;
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.06em;
 }
 
 .note-card__date {
-  font-style: italic;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* STATUS BAR */
@@ -198,19 +219,19 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
 }
 
 .note-card__status-bar.status--todo {
-  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  background: #d9a441;
 }
 
 .note-card__status-bar.status--in_progress {
-  background: linear-gradient(90deg, #3b82f6, #2563eb);
+  background: var(--ui-accent);
 }
 
 .note-card__status-bar.status--done {
-  background: linear-gradient(90deg, #10b981, #059669);
+  background: #2f9e6e;
 }
 
 /* MOBILE */

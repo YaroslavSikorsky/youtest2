@@ -1,8 +1,8 @@
 <template>
   <div class="notes-list">
     <!-- Загрузка -->
-    <div v-if="loading" class="notes-loading">
-      Загрузка заметок...
+    <div v-if="loading" class="notes-grid" aria-busy="true" aria-label="Загрузка заметок">
+      <div v-for="n in 6" :key="n" class="skeleton-card"></div>
     </div>
 
     <!-- Ошибка -->
@@ -12,16 +12,21 @@
     </div>
 
     <!-- Пустой список -->
-    <div v-else-if="notes.length === 0" class="notes-empty">
-      <div class="empty-icon">📝</div>
+    <div v-else-if="visibleNotes.length === 0" class="notes-empty">
+      <div class="empty-icon">
+        <AppIcon name="file" />
+      </div>
       <p class="empty-title">Заметок пока нет</p>
-      <p class="empty-subtitle">Создайте первую заметку, нажав кнопку выше</p>
+      <p class="empty-subtitle">Первая мысль, задача или план появятся здесь</p>
+      <button class="btn btn--primary empty-action" @click="$emit('create')">
+        Создать первую заметку
+      </button>
     </div>
 
     <!-- Список заметок -->
     <div v-else class="notes-grid">
       <NoteCard
-          v-for="note in notes"
+          v-for="note in visibleNotes"
           :key="note.id"
           :note="note"
           @open="openNote"
@@ -42,10 +47,19 @@
 import { getNotes } from "@/api";
 import NoteCard from "./NoteCard.vue";
 import NoteDetailsModal from "./NoteDetailsModal.vue";
+import AppIcon from "@/components/AppIcon.vue";
+import { isPendingDelete } from "@/composables/pendingDelete";
 
 export default {
   name: "NotesList",
-  components: { NoteCard, NoteDetailsModal },
+  components: { NoteCard, NoteDetailsModal, AppIcon },
+  emits: ["create"],
+
+  computed: {
+    visibleNotes() {
+      return this.notes.filter(n => !isPendingDelete(n.id));
+    }
+  },
 
   props: {
     userId: {
@@ -138,7 +152,7 @@ export default {
 .notes-error {
   text-align: center;
   padding: 60px 20px;
-  color: #ff4d4f;
+  color: #d64545;
   font-size: 16px;
   display: flex;
   flex-direction: column;
@@ -151,17 +165,18 @@ export default {
   color: #fff;
   border: none;
   padding: 10px 24px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   cursor: pointer;
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 500;
-  transition: all 0.2s;
+  font-weight: 600;
+  transition: background-color 0.2s var(--ui-ease), transform 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
 }
 
 .btn-retry:hover {
-  background: #5a6fd8;
+  background: var(--ui-primary-600);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(107, 124, 255, 0.3);
+  box-shadow: var(--shadow-md);
 }
 
 /* EMPTY STATE */
@@ -175,15 +190,44 @@ export default {
 }
 
 .empty-icon {
-  font-size: 64px;
-  opacity: 0.5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--ui-hover);
+  color: var(--ui-text-muted);
   margin-bottom: 8px;
+}
+
+.empty-icon .app-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.empty-action {
+  margin-top: 8px;
+}
+
+.skeleton-card {
+  height: 150px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-hover);
+  border: 1px solid var(--ui-border);
+  animation: skeleton-pulse 1.6s var(--ui-ease) infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 .empty-title {
   font-size: 20px;
-  font-weight: 600;
-  color: var(--ui-primary);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ui-text);
   margin: 0;
 }
 

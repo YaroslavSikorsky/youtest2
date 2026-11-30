@@ -4,12 +4,17 @@
 
       <!-- HEADER -->
       <header class="modal-header">
-        <h2 class="modal-title">{{ localNote.title || localNote.type }}</h2>
+        <h2 class="modal-title">{{ localNote.title || typeLabel(localNote.type) }}</h2>
         <div class="modal-actions">
-          <button class="btn-icon" @click="toggleEdit" :title="editing ? 'Отменить' : 'Редактировать'">
-            {{ editing ? '✕' : '✏︎' }}
+          <button class="btn-icon" @click="toggleEdit" :title="editing ? 'Отменить' : 'Редактировать'" :aria-label="editing ? 'Отменить' : 'Редактировать'">
+            <AppIcon :name="editing ? 'x' : 'pencil'" />
           </button>
-          <button class="btn-icon btn-danger" @click="remove" title="Удалить">⌫</button>
+          <button class="btn-icon btn-danger" @click="remove" title="Удалить" aria-label="Удалить">
+            <AppIcon name="trash" />
+          </button>
+          <button class="btn-icon" @click="$emit('close')" title="Закрыть" aria-label="Закрыть">
+            <AppIcon name="x" />
+          </button>
         </div>
       </header>
 
@@ -22,6 +27,7 @@
             type="text"
             class="edit-input"
             placeholder="Заголовок заметки"
+            maxlength="50"
         />
 
         <!-- Редактирование текста -->
@@ -30,6 +36,7 @@
             v-model="localNote.text"
             class="edit-textarea"
             placeholder="Текст заметки"
+            maxlength="255"
         ></textarea>
 
         <!-- Просмотр текста -->
@@ -55,7 +62,7 @@
 
           <!-- Чекбокс "Сделано" -->
           <label class="check" v-if="visibleElements.includes('done')">
-            <input type="checkbox" v-model="localNote.done" />
+            <input type="checkbox" v-model="localNote.done" @change="onDoneChange" />
             Сделано
           </label>
 
@@ -78,15 +85,22 @@
 
 <script>
 import { updateNote, deleteNote } from "@/api";
+import AppIcon from "@/components/AppIcon.vue";
+import { typeLabel } from "@/utils/labels";
+import { showToast } from "@/composables/toast";
+import { scheduleDelete } from "@/composables/pendingDelete";
+import { parseLocalDate, todayISODate } from "@/utils/date";
 
 export default {
   name: "NoteDetailsModal",
+  components: { AppIcon },
   props: {
     note: {
       type: Object,
       required: true
     }
   },
+  emits: ["close", "changed"],
 
   data() {
     const settings = JSON.parse(localStorage.getItem("settings")) || {};
@@ -98,9 +112,9 @@ export default {
       localNote: {
         ...this.note,
         // Устанавливаем значения по умолчанию, если их нет
-        done: this.note.done ?? false,
+        done: this.note.status === 'DONE',
         calendar: this.note.calendar ?? false,
-        calendarDate: this.note.calendarDate || new Date().toISOString().substr(0, 10),
+        calendarDate: this.note.calendarDate || todayISODate(),
         status: this.note.status || 'TODO'
       },
       originalNote: null, // для отмены изменений
@@ -110,20 +124,32 @@ export default {
 
   computed: {
     formattedDate() {
-      if (!this.localNote.createdAt) return "Без даты";
+      const date = parseLocalDate(this.localNote.createdAt);
+      if (!date) return "Без даты";
 
-      return new Date(this.localNote.createdAt)
-          .toLocaleDateString("ru-RU", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit"
-          });
+      return date.toLocaleDateString("ru-RU", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+      });
     }
   },
 
+  mounted() {
+    document.addEventListener("keydown", this.onKeydown);
+  },
+
+  beforeUnmount() {
+    document.removeEventListener("keydown", this.onKeydown);
+  },
+
   methods: {
+    typeLabel,
+
+    onKeydown(e) {
+      if (e.key === "Escape") this.$emit("close");
+    },
+
     toggleEdit() {
       if (this.editing) {
         this.cancel();
@@ -134,6 +160,10 @@ export default {
       }
     },
 
+    onDoneChange() {
+      this.localNote.status = this.localNote.done ? 'DONE' : 'TODO';
+    },
+
     onCalendarChange() {
       // Если календарь выключен, очищаем дату
       if (!this.localNote.calendar) {
@@ -141,7 +171,7 @@ export default {
       } else {
         // Если включен, но даты нет - ставим текущую
         if (!this.localNote.calendarDate) {
-          this.localNote.calendarDate = new Date().toISOString().substr(0, 10);
+          this.localNote.calendarDate = todayISODate();
         }
       }
     },
@@ -149,11 +179,11 @@ export default {
     async save() {
       // Валидация
       if (!this.localNote.title?.trim()) {
-        alert("Введите заголовок заметки");
+        showToast("Введите заголовок заметки", "error");
         return;
       }
       if (!this.localNote.text?.trim()) {
-        alert("Введите текст заметки");
+        showToast("Введите текст заметки", "error");
         return;
       }
 
@@ -166,7 +196,7 @@ export default {
           text: this.localNote.text.trim(),
           type: this.localNote.type,
           status: this.localNote.status,
-          done: this.localNote.done,
+          done: this.localNote.status === 'DONE',
           calendar: this.localNote.calendar,
           calendarDate: this.localNote.calendar ? this.localNote.calendarDate : null
         };
@@ -176,11 +206,12 @@ export default {
         this.editing = false;
         this.originalNote = null;
 
-        // Уведомляем родительский компонент об изменениях
         this.$emit("changed");
+        showToast("Заметка сохранена", "success");
+        this.$emit("close");
       } catch (error) {
         console.error("Ошибка при сохранении заметки:", error);
-        alert("Не удалось сохранить заметку. Попробуйте еще раз.");
+        showToast("Не удалось сохранить заметку. Попробуйте еще раз.", "error");
       } finally {
         this.saving = false;
       }
@@ -195,21 +226,13 @@ export default {
       this.editing = false;
     },
 
-    async remove() {
-      if (!confirm("Удалить запись? Это действие нельзя отменить.")) {
-        return;
-      }
-
-      try {
-        await deleteNote(this.localNote.id);
-
-        // Уведомляем родительский компонент
+    remove() {
+      const id = this.localNote.id;
+      scheduleDelete(id, async () => {
+        await deleteNote(id);
         this.$emit("changed");
-        this.$emit("close");
-      } catch (error) {
-        console.error("Ошибка при удалении заметки:", error);
-        alert("Не удалось удалить заметку. Попробуйте еще раз.");
-      }
+      });
+      this.$emit("close");
     }
   }
 };
@@ -219,8 +242,8 @@ export default {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(13, 18, 36, 0.6);
-  backdrop-filter: blur(4px);
+  background: rgba(14, 15, 18, 0.45);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -236,12 +259,12 @@ export default {
 .modal-card {
   background: var(--ui-surface);
   border-radius: var(--ui-radius-lg);
-  padding: 24px 28px;
+  padding: 26px 28px;
   width: 100%;
   max-width: 580px;
   max-height: 85vh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -270,7 +293,8 @@ export default {
 .modal-title {
   font-size: 24px;
   font-weight: 700;
-  color: var(--ui-primary);
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
   margin: 0;
   flex: 1;
   overflow: hidden;
@@ -286,24 +310,24 @@ export default {
 .btn-icon {
   background: transparent;
   border: none;
-  font-size: 20px;
+  font-size: 18px;
   cursor: pointer;
   padding: 6px 10px;
-  border-radius: 6px;
-  transition: background 0.2s;
-  color: var(--ui-primary);
+  border-radius: var(--ui-radius-sm);
+  transition: background-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease);
+  color: var(--ui-text);
 }
 
 .btn-icon:hover {
-  background: rgba(107, 124, 255, 0.1);
+  background: var(--ui-hover);
 }
 
 .btn-icon.btn-danger {
-  color: #ff4d4f;
+  color: #d64545;
 }
 
 .btn-icon.btn-danger:hover {
-  background: rgba(255, 77, 79, 0.1);
+  background: rgba(214, 69, 69, 0.08);
 }
 
 /* CONTENT */
@@ -316,18 +340,19 @@ export default {
 .edit-input {
   width: 100%;
   padding: 12px 14px;
-  border-radius: 10px;
-  border: 2px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-border-strong);
   font-size: 18px;
   font-weight: 600;
-  color: var(--ui-primary);
-  background: var(--ui-bg);
-  transition: border-color 0.2s;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  transition: border-color 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
 }
 
 .edit-input:focus {
   outline: none;
-  border-color: var(--ui-primary);
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 4px var(--ui-accent-soft);
 }
 
 .modal-text {
@@ -343,20 +368,21 @@ export default {
   width: 100%;
   min-height: 150px;
   padding: 12px 14px;
-  border-radius: 10px;
-  border: 2px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-border-strong);
   font-size: 16px;
   line-height: 1.6;
   resize: vertical;
   font-family: inherit;
-  background: var(--ui-bg);
+  background: var(--ui-surface);
   color: var(--ui-text);
-  transition: border-color 0.2s;
+  transition: border-color 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
 }
 
 .edit-textarea:focus {
   outline: none;
-  border-color: var(--ui-primary);
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 4px var(--ui-accent-soft);
 }
 
 .modal-meta {
@@ -382,7 +408,7 @@ export default {
 }
 
 .check:hover {
-  background: rgba(107, 124, 255, 0.05);
+  background: var(--ui-hover);
 }
 
 .check input[type="checkbox"] {
@@ -426,11 +452,12 @@ export default {
 
 .btn {
   padding: 10px 20px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   cursor: pointer;
+  font-family: inherit;
   font-size: 15px;
-  font-weight: 500;
-  transition: all 0.2s;
+  font-weight: 600;
+  transition: background-color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease), transform 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
   border: none;
 }
 
@@ -440,25 +467,24 @@ export default {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #5a6fd8;
+  background: var(--ui-primary-600);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(107, 124, 255, 0.3);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .btn-ghost {
   background: transparent;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-strong);
   color: var(--ui-text);
 }
 
 .btn-ghost:hover {
-  background: var(--ui-bg);
-  border-color: var(--ui-primary);
+  background: var(--ui-hover);
 }
 
 /* MOBILE */

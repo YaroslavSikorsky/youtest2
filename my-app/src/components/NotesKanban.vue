@@ -3,7 +3,7 @@
     <!-- TODO -->
     <div class="kanban-column">
       <div class="kanban-header">
-        <h3 class="kanban-title">📋 Запланировано</h3>
+        <h3 class="kanban-title">Запланировано</h3>
         <span class="kanban-count">{{ columns.TODO.length }}</span>
       </div>
 
@@ -30,7 +30,7 @@
     <!-- IN_PROGRESS -->
     <div class="kanban-column">
       <div class="kanban-header">
-        <h3 class="kanban-title">⚡ В работе</h3>
+        <h3 class="kanban-title">В работе</h3>
         <span class="kanban-count">{{ columns.IN_PROGRESS.length }}</span>
       </div>
 
@@ -57,7 +57,7 @@
     <!-- DONE -->
     <div class="kanban-column">
       <div class="kanban-header">
-        <h3 class="kanban-title">✅ Готово</h3>
+        <h3 class="kanban-title">Готово</h3>
         <span class="kanban-count">{{ columns.DONE.length }}</span>
       </div>
 
@@ -95,6 +95,7 @@ import Sortable from "sortablejs";
 import { getNotes, updateNoteStatus } from "@/api";
 import NoteCard from "./NoteCard.vue";
 import NoteDetailsModal from "./NoteDetailsModal.vue";
+import { isPendingDelete } from "@/composables/pendingDelete";
 
 export default {
   name: "NotesKanban",
@@ -116,10 +117,11 @@ export default {
 
   computed: {
     columns() {
+      const visible = this.notes.filter(n => !isPendingDelete(n.id));
       return {
-        TODO: this.notes.filter(n => !n.status || n.status === "TODO"),
-        IN_PROGRESS: this.notes.filter(n => n.status === "IN_PROGRESS"),
-        DONE: this.notes.filter(n => n.status === "DONE")
+        TODO: visible.filter(n => !n.status || n.status === "TODO"),
+        IN_PROGRESS: visible.filter(n => n.status === "IN_PROGRESS"),
+        DONE: visible.filter(n => n.status === "DONE")
       };
     }
   },
@@ -221,12 +223,13 @@ export default {
 }
 
 .kanban-column {
-  background: #fff;
-  border-radius: 16px;
+  background: var(--ui-surface);
+  border-radius: var(--ui-radius-lg);
   border: 1px solid var(--ui-border);
   display: flex;
   flex-direction: column;
   min-height: 500px;
+  box-shadow: var(--shadow-sm);
 }
 
 .kanban-header {
@@ -239,15 +242,18 @@ export default {
 
 .kanban-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .kanban-count {
-  background: var(--ui-primary);
-  color: #fff;
+  background: var(--ui-hover);
+  color: var(--ui-text);
   font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 
 .kanban-cards {
