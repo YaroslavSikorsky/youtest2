@@ -120,7 +120,8 @@ export default {
       refreshKey: 0,
       viewMode: localStorage.getItem("notes:viewMode") || "list",
       allNotes: [],
-      chipsFade: false
+      chipsFade: false,
+      isMobile: false
     };
   },
 
@@ -149,7 +150,7 @@ export default {
     },
 
     effectiveView() {
-      return this.hasNotes ? this.viewMode : "list";
+      return this.hasNotes && !this.isMobile ? this.viewMode : "list";
     }
   },
 
@@ -161,6 +162,9 @@ export default {
   },
 
   async mounted() {
+    this.mobileQuery = window.matchMedia("(max-width: 760px)");
+    this.isMobile = this.mobileQuery.matches;
+    this.mobileQuery.addEventListener("change", this.onMobileChange);
     window.addEventListener("resize", this.updateChipsFade);
     try {
       this.types = await getTypes();
@@ -178,11 +182,16 @@ export default {
 
   beforeUnmount() {
     window.removeEventListener("resize", this.updateChipsFade);
+    this.mobileQuery?.removeEventListener("change", this.onMobileChange);
   },
 
   methods: {
     typeLabel,
     typeColor,
+
+    onMobileChange(e) {
+      this.isMobile = e.matches;
+    },
 
     updateChipsFade() {
       const el = this.$refs.filterBar;
