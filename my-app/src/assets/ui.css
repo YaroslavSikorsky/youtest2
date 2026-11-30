@@ -1,20 +1,37 @@
 @import url("https://fonts.googleapis.com/css2?family=TikTok+Sans&display=swap");
+
 :root {
     --ui-font: "TikTok Sans";
+
     --ui-radius-sm: 8px;
     --ui-radius-md: 12px;
-    --ui-radius-lg: 18px;
-    --ui-bg: #f7f8fc;
+    --ui-radius-lg: 20px;
+
+    --ui-bg: #f3f2ee;
     --ui-surface: #ffffff;
-    --ui-text: #111318;
-    --ui-text-muted: #666c7a;
-    --ui-border: #e6e8ee;
-    --ui-primary: #6b7cff;
-    --ui-primary-600: #5867e6;
-    --tag-muted: #dfe2ec;
-    --shadow-sm: 0 1px 4px rgba(13, 18, 36, 0.06);
-    --shadow-md: 0 4px 12px rgba(13, 18, 36, 0.08);
-    --shadow-lg: 0 12px 24px rgba(13, 18, 36, 0.12);
+    --ui-surface-muted: #f8f8f5;
+    --ui-text: #1d2a1f;
+    --ui-text-muted: #6b7a6d;
+    --ui-border: #dfe5d9;
+    --ui-border-strong: #c7d1c1;
+
+    --ui-primary: #344536;
+    --ui-primary-600: #536c54;
+    --ui-accent: #536c54;
+    --ui-accent-soft: rgba(83, 108, 84, 0.12);
+    --ui-hover: rgba(52, 69, 54, 0.06);
+    --ui-sage-400: #839b85;
+    --ui-sage-300: #b5c5ae;
+    --ui-sage-100: #dfe5d9;
+
+    --tag-muted: #dfe5d9;
+
+    --shadow-sm: 0 1px 2px rgba(29, 42, 31, 0.05);
+    --shadow-md: 0 8px 24px -14px rgba(29, 42, 31, 0.18);
+    --shadow-lg: 0 24px 48px -20px rgba(29, 42, 31, 0.28);
+
+    --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ui-header-h: 62px;
 }
 
 * {
@@ -29,6 +46,24 @@ html, body, #app {
     font-family: var(--ui-font);
     color: var(--ui-text);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 {
+    letter-spacing: -0.02em;
+    color: var(--ui-text);
+}
+
+:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+}
+
+/* Icons */
+.app-icon {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
 }
 
 /* Buttons */
@@ -36,14 +71,26 @@ html, body, #app {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 16px;
+    gap: 8px;
+    padding: 11px 18px;
     border-radius: var(--ui-radius-md);
-    border: none;
+    border: 1px solid transparent;
     cursor: pointer;
+    font-family: inherit;
     font-weight: 600;
     font-size: 15px;
-    transition: all .2s ease;
+    letter-spacing: -0.005em;
     text-decoration: none;
+    transition:
+        background-color 0.2s var(--ui-ease),
+        color 0.2s var(--ui-ease),
+        border-color 0.2s var(--ui-ease),
+        box-shadow 0.2s var(--ui-ease),
+        transform 0.2s var(--ui-ease);
+}
+
+.btn:active {
+    transform: translateY(0) scale(0.99);
 }
 
 .btn--primary {
@@ -60,15 +107,22 @@ html, body, #app {
 
 .btn--ghost {
     background: transparent;
-    color: var(--ui-primary);
-    border-radius: var(--ui-radius-md);
+    color: var(--ui-text);
     padding: 8px 14px;
-    font-weight: 600;
-    transition: all .2s;
 }
 
 .btn--ghost:hover {
-    background: rgba(107, 124, 255, 0.08);
+    background: var(--ui-hover);
+}
+
+.btn--outline {
+    background: transparent;
+    color: var(--ui-primary);
+    border-color: var(--ui-primary);
+}
+
+.btn--outline:hover {
+    background: var(--ui-hover);
 }
 
 .btn--full {
@@ -78,31 +132,41 @@ html, body, #app {
 /* Inputs */
 .input {
     width: 100%;
-    padding: 12px 14px;
+    padding: 13px 15px;
     border-radius: var(--ui-radius-md);
-    border: 1px solid var(--ui-border);
+    border: 1px solid var(--ui-border-strong);
     background: var(--ui-surface);
+    color: var(--ui-text);
+    font-family: inherit;
     font-size: 15px;
     outline: none;
-    box-shadow: none;
-    transition: box-shadow .2s, border-color .2s;
+    transition: border-color 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
+}
+
+.input::placeholder {
+    color: #9a9ea8;
+}
+
+.input:hover {
+    border-color: #b9b6ad;
 }
 
 .input:focus {
-    border-color: var(--ui-primary);
-    box-shadow: 0 0 0 6px rgba(107, 124, 255, 0.08);
+    border-color: var(--ui-accent);
+    box-shadow: 0 0 0 4px var(--ui-accent-soft);
 }
 
-/* App Header */
+/* Header */
 .app-header {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: 68px;
-    background: var(--ui-surface);
+    height: var(--ui-header-h);
+    background: rgba(255, 255, 255, 0.78);
     border-bottom: 1px solid var(--ui-border);
-    backdrop-filter: blur(6px);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
     z-index: 1100;
 }
 
@@ -121,7 +185,7 @@ html, body, #app {
     align-items: center;
     gap: 12px;
     text-decoration: none;
-    color: var(--ui-primary);
+    color: var(--ui-text);
     font-weight: 700;
     letter-spacing: 1px;
     font-size: 20px;
@@ -131,17 +195,23 @@ html, body, #app {
     height: 34px;
 }
 
-/* Type Pills */
+/* Type pills */
 .ui-type-pill {
     padding: 10px 18px;
-    border-radius: var(--ui-radius-md);
+    border-radius: 999px;
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
     cursor: pointer;
+    font-family: inherit;
     font-weight: 600;
     font-size: 14px;
     color: var(--ui-text);
-    transition: all .2s ease;
+    transition:
+        background-color 0.2s var(--ui-ease),
+        color 0.2s var(--ui-ease),
+        border-color 0.2s var(--ui-ease),
+        box-shadow 0.2s var(--ui-ease),
+        transform 0.2s var(--ui-ease);
 }
 
 .ui-type-pill:hover {
@@ -153,17 +223,19 @@ html, body, #app {
     background: var(--ui-primary);
     color: #fff;
     border-color: var(--ui-primary);
-    box-shadow: 0 6px 16px rgba(107, 124, 255, 0.14);
 }
 
-/* Notes Cards */
+/* Cards */
 .note-card {
     background: var(--ui-surface);
     border-radius: var(--ui-radius-lg);
     padding: 18px;
-    border: none;
+    border: 1px solid var(--ui-border);
     box-shadow: var(--shadow-sm);
-    transition: transform .2s, box-shadow .2s;
+    transition:
+        transform 0.25s var(--ui-ease),
+        box-shadow 0.25s var(--ui-ease),
+        border-color 0.25s var(--ui-ease);
 }
 
 .note-card:hover {
@@ -181,8 +253,8 @@ html, body, #app {
 }
 
 .note-card__dot {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     background: var(--tag-muted);
 }
@@ -190,10 +262,10 @@ html, body, #app {
 .note-card__text {
     font-size: 15px;
     color: var(--ui-text);
-    line-height: 1.5;
+    line-height: 1.55;
 }
 
-/* Notes Page */
+/* Layout helpers */
 .notes-container {
     max-width: 760px;
     margin: 120px auto 60px;
@@ -207,8 +279,8 @@ html, body, #app {
     background: var(--ui-surface);
     padding: 22px 24px;
     border-radius: var(--ui-radius-lg);
-    box-shadow: var(--shadow-md);
-    border: none;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--ui-border);
     margin-bottom: 24px;
 }
 
@@ -235,8 +307,10 @@ html, body, #app {
 }
 
 .hero-title {
-    font-size: 44px;
-    font-weight: 800;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
     margin-bottom: 16px;
 }
 
@@ -244,6 +318,7 @@ html, body, #app {
     color: var(--ui-text-muted);
     margin-bottom: 20px;
     font-weight: 400;
+    line-height: 1.6;
 }
 
 .hero-buttons {
@@ -256,18 +331,28 @@ html, body, #app {
     width: 520px;
     height: 320px;
     border-radius: var(--ui-radius-lg);
-    background: linear-gradient(135deg, #97a7ff 0%, #e2a7ff 100%);
+    background: #e9e7e1;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #fff;
-    font-weight: 700;
+    color: var(--ui-text-muted);
+    font-weight: 600;
     box-shadow: var(--shadow-md);
 }
 
-/* Small screens */
 @media (max-width: 900px) {
     .landing-hero { flex-direction: column; padding: 40px 20px; }
     .hero-preview { width: 100%; height: 200px; }
     .container { margin-top: 100px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
