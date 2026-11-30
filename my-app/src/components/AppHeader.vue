@@ -1,25 +1,39 @@
 <template>
   <header class="app-header">
     <div class="app-header__inner">
-      <!-- Левая часть — бренд -->
-      <router-link to="/" class="brand-center">
-<!--        <span class="brand-thin">YOU</span>-->
-        <img src="@/assets/1111.png" alt="logo"/>
-      </router-link>
+      <router-link to="/" class="brand">МЫС.</router-link>
 
-      <!-- Центр — логотип -->
-      <router-link to="/" class="brand-center">
-<!--        <img src="@/assets/1111.png" alt="logo"/>-->
-      </router-link>
+      <nav v-if="user" class="sections" aria-label="Разделы">
+        <router-link to="/notes" class="sections__link">Заметки</router-link>
+        <router-link to="/calendar" class="sections__link">Календарь</router-link>
+      </nav>
+      <div v-else></div>
 
-      <!-- Правая часть — навигация -->
-      <nav class="nav">
+      <div class="nav">
+        <div v-if="user" class="space-switch" role="group" aria-label="Пространство">
+          <button
+              class="space-switch__item"
+              :class="{ 'space-switch__item--active': space === 'me' }"
+              :aria-pressed="space === 'me'"
+              @click="setSpace('me')"
+          >
+            Я
+          </button>
+          <button
+              class="space-switch__item"
+              :class="{ 'space-switch__item--active': space === 'us' }"
+              :aria-pressed="space === 'us'"
+              @click="setSpace('us')"
+          >
+            Мы
+          </button>
+        </div>
+
         <div v-if="user" class="user-dropdown" ref="dropdownRef">
-          <button class="btn btn--primary" @click="toggleDropdown">
-            {{ currentSection }}
-            <span class="arrow" :class="{ open: dropdownOpen }">
-<!--              ▼-->
-            </span>
+          <button class="user-trigger" :aria-expanded="dropdownOpen" aria-label="Меню аккаунта" @click="toggleDropdown">
+            <span class="user-trigger__avatar">{{ userInitial }}</span>
+            <span class="user-trigger__email">{{ user.email }}</span>
+            <AppIcon name="chevron" class="arrow" :class="{ open: dropdownOpen }" />
           </button>
 
           <transition name="fade">
@@ -27,7 +41,6 @@
               <router-link
                   to="/profile"
                   class="dropdown-item btn"
-                  @click="selectSection('Профиль')"
               >
                 Профиль
               </router-link>
@@ -37,7 +50,6 @@
                   :key="item.label"
                   :to="item.path"
                   class="dropdown-item btn"
-                  @click="selectSection(item.label)"
               >
                 {{ item.label }}
               </router-link>
@@ -55,21 +67,25 @@
         <router-link v-else to="/login" class="btn btn--primary">
           Войти
         </router-link>
-      </nav>
+      </div>
     </div>
   </header>
 </template>
 
 <script>
+import AppIcon from "@/components/AppIcon.vue";
+
 export default {
   name: "AppHeader",
+  components: { AppIcon },
   data() {
     return {
       user: null,
       dropdownOpen: false,
-      currentSection: "Заметки",
+      space: localStorage.getItem("space:mode") || "me",
       menuItems: [
         { label: "Заметки", path: "/notes" },
+        { label: "Календарь", path: "/calendar" },
         { label: "Настройки", path: "/settings" },
         { label: "Подписка", path: "/payment" }
       ]
@@ -92,6 +108,12 @@ export default {
     }
   },
 
+  computed: {
+    userInitial() {
+      return this.user?.email?.[0]?.toUpperCase() ?? "?";
+    }
+  },
+
   methods: {
     syncUser() {
       const savedUser = localStorage.getItem("user");
@@ -102,16 +124,16 @@ export default {
       this.dropdownOpen = !this.dropdownOpen;
     },
 
+    setSpace(space) {
+      this.space = space;
+      localStorage.setItem("space:mode", space);
+    },
+
     handleClickOutside(e) {
       const dropdown = this.$refs.dropdownRef;
       if (dropdown && !dropdown.contains(e.target)) {
         this.dropdownOpen = false;
       }
-    },
-
-    selectSection(label) {
-      this.currentSection = label;
-      this.dropdownOpen = false;
     },
 
     logout() {
@@ -126,80 +148,141 @@ export default {
 </script>
 
 <style scoped>
-/* стили без изменений */
-</style>
-
-
-<style scoped>
 .app-header {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 62px;
-  background: var(--ui-surface);
-  border-bottom: 1px solid var(--ui-border);
-  backdrop-filter: blur(8px);
+  height: var(--ui-header-h);
   z-index: 1100;
 }
 
 .app-header__inner {
-  max-width: 1700px;
+  max-width: 1280px;
   margin: 0 auto;
   height: 100%;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 0 20px;
+  padding: 0 28px;
 }
 
-.brand-text, .brand-center {
-  display: flex;
-  align-items: center;
+.brand {
+  justify-self: start;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ui-primary);
   text-decoration: none;
 }
 
-.brand-thin {
-  font-weight: 300;
-  font-size: 32px;
-  letter-spacing: 4px;
-  color: var(--ui-text);
-  text-transform: uppercase;
+.sections {
+  display: flex;
+  gap: 28px;
 }
 
-.brand-center img {
-  height: 40px;
+.sections__link {
+  padding: 6px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ui-text-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease);
+}
+
+.sections__link:hover {
+  color: var(--ui-text);
+}
+
+.sections__link.router-link-active {
+  color: var(--ui-text);
+  font-weight: 600;
+  border-bottom-color: var(--ui-primary);
 }
 
 .nav {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 12px;
-  justify-self: end;
+}
+
+.space-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ui-sage-100);
+}
+
+.space-switch__item {
+  border: none;
+  background: transparent;
+  color: var(--ui-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease);
+}
+
+.space-switch__item--active {
+  background: var(--ui-primary);
+  color: #fff;
 }
 
 .user-dropdown {
   position: relative;
   display: inline-block;
-  cursor: pointer;
-
-  margin-left: auto; /* 🔹 прижимаем к правому краю */
 }
-.dropdown-button {
-  padding: 8px 14px;
-  border-radius: 12px;
-  background-color: var(--ui-primary);
-  color: #fff;
-  font-weight: 500;
+
+.user-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
   font-size: 14px;
   cursor: pointer;
-  display: flex;
+  transition: background-color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease);
+}
+
+.user-trigger:hover {
+  background: var(--ui-hover);
+  border-color: var(--ui-text-muted);
+}
+
+.user-trigger__avatar {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-trigger__email {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .arrow {
-  transition: transform 0.2s;
+  width: 16px;
+  height: 16px;
+  color: var(--ui-text-muted);
+  transition: transform 0.2s var(--ui-ease);
 }
 
 .arrow.open {
@@ -209,54 +292,44 @@ export default {
 .dropdown-menu {
   position: absolute;
   top: 100%;
-  right: 0;          /* прижато к правому краю родителя */
-  left: auto;        /* отключаем левое позиционирование */
-  transform: none;   /* отключаем смещения */
-
+  right: 0;
+  left: auto;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  min-width: 160px;
+  min-width: 180px;
+  padding: 6px;
   z-index: 2000;
-  margin-top: 6px;
+  margin-top: 8px;
   overflow: hidden;
 }
 
 .fade-enter-active, .fade-leave-active {
-  transition: opacity 0.2s;
+  transition: opacity 0.2s var(--ui-ease), transform 0.2s var(--ui-ease);
 }
 .fade-enter-from, .fade-leave-to {
   opacity: 0;
+  transform: translateY(-4px);
 }
 
 .dropdown-item {
-  padding: 10px 16px;
+  justify-content: flex-start;
+  padding: 10px 12px;
   font-size: 14px;
   color: var(--ui-text);
   text-decoration: none;
-  transition: background 0.15s;
+  border-radius: var(--ui-radius-sm);
 }
 
 .dropdown-item:hover {
-  background: var(--ui-primary);
-  color: #fff;
+  background: var(--ui-hover);
+  color: var(--ui-text);
 }
 
-.btn-logout {
-  background: none;
-  border: none;
-  text-align: left;
-  cursor: pointer;
-  font-weight: 600;
-  color: #e74c3c;
-  padding: 10px 16px;
-}
-
-.btn-logout:hover {
-  background: #fce8e6;
-  color: #c0392b;
+.dropdown-menu .dropdown-item:last-child {
+  color: #b93a3a;
 }
 </style>
