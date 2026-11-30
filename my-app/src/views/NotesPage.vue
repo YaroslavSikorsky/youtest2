@@ -35,7 +35,13 @@
         </div>
       </header>
 
-      <nav class="filter-bar" aria-label="Фильтр по типу">
+      <nav
+          class="filter-bar"
+          :class="{ 'filter-bar--fade': chipsFade }"
+          ref="filterBar"
+          aria-label="Фильтр по типу"
+          @scroll="updateChipsFade"
+      >
         <button
             class="filter-chip"
             :class="{ 'filter-chip--active': !selectedType }"
@@ -113,7 +119,8 @@ export default {
       mode: "list",
       refreshKey: 0,
       viewMode: localStorage.getItem("notes:viewMode") || "list",
-      allNotes: []
+      allNotes: [],
+      chipsFade: false
     };
   },
 
@@ -147,10 +154,14 @@ export default {
   },
 
   watch: {
-    refreshKey: "loadNotes"
+    refreshKey: "loadNotes",
+    allNotes() {
+      this.$nextTick(this.updateChipsFade);
+    }
   },
 
   async mounted() {
+    window.addEventListener("resize", this.updateChipsFade);
     try {
       this.types = await getTypes();
     } catch {
@@ -165,9 +176,19 @@ export default {
     this.loadNotes();
   },
 
+  beforeUnmount() {
+    window.removeEventListener("resize", this.updateChipsFade);
+  },
+
   methods: {
     typeLabel,
     typeColor,
+
+    updateChipsFade() {
+      const el = this.$refs.filterBar;
+      if (!el) return;
+      this.chipsFade = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+    },
 
     async loadNotes() {
       if (!this.userId) return;
@@ -273,6 +294,11 @@ export default {
 
 .filter-bar::-webkit-scrollbar {
   display: none;
+}
+
+.filter-bar--fade {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
 }
 
 .filter-chip {

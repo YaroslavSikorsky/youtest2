@@ -4,8 +4,14 @@
       <router-link to="/" class="brand">МЫС.</router-link>
 
       <nav v-if="user" class="sections" aria-label="Разделы">
-        <router-link to="/notes" class="sections__link">Заметки</router-link>
-        <router-link to="/calendar" class="sections__link">Календарь</router-link>
+        <router-link to="/notes" class="sections__link" aria-label="Заметки">
+          <AppIcon name="pencil" class="sections__icon" />
+          <span class="sections__label">Заметки</span>
+        </router-link>
+        <router-link to="/calendar" class="sections__link" aria-label="Календарь">
+          <AppIcon name="calendar" class="sections__icon" />
+          <span class="sections__label">Календарь</span>
+        </router-link>
       </nav>
       <div v-else></div>
 
@@ -182,6 +188,9 @@ export default {
 }
 
 .sections__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 0;
   font-size: 15px;
   font-weight: 500;
@@ -189,6 +198,12 @@ export default {
   text-decoration: none;
   border-bottom: 2px solid transparent;
   transition: color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease);
+}
+
+.sections__icon {
+  display: none;
+  width: 20px;
+  height: 20px;
 }
 
 .sections__link:hover {
@@ -331,5 +346,72 @@ export default {
 
 .dropdown-menu .dropdown-item:last-child {
   color: #b93a3a;
+}
+
+@media (max-width: 760px) {
+  .app-header__inner {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .sections {
+    justify-self: center;
+    gap: 4px;
+  }
+
+  .sections__label {
+    display: none;
+  }
+
+  .sections__icon {
+    display: inline-flex;
+  }
+
+  .sections__link {
+    padding: 8px;
+    border-bottom: none;
+    border-radius: var(--ui-radius-sm);
+  }
+
+  .sections__link.router-link-active {
+    border-bottom-color: transparent;
+    background: var(--ui-sage-100);
+    color: var(--ui-primary);
+  }
+
+  .nav {
+    gap: 8px;
+  }
+
+  .space-switch {
+    padding: 2px;
+  }
+
+  .space-switch__item {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .user-trigger {
+    gap: 0;
+    padding: 4px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .user-trigger__email,
+  .arrow {
+    display: none;
+  }
+
+  .user-trigger__avatar {
+    width: 32px;
+    height: 32px;
+  }
 }
 </style>
