@@ -1,0 +1,235 @@
+<template>
+  <form class="event-form" @submit.prevent="submit">
+    <div class="event-form__head">
+      <h3 class="event-form__title">Новое событие</h3>
+      <button type="button" class="event-form__close" aria-label="Закрыть" @click="$emit('cancel')">
+        <AppIcon name="x" />
+      </button>
+    </div>
+
+    <label class="field">
+      <span class="field__label">Название</span>
+      <input v-model="title" type="text" maxlength="80" class="input" placeholder="День рождения друга" />
+    </label>
+
+    <div class="event-form__row">
+      <label class="field">
+        <span class="field__label">Дата</span>
+        <input v-model="date" type="date" class="input" />
+      </label>
+
+      <label class="field">
+        <span class="field__label">Время</span>
+        <input
+            v-if="!allDay"
+            v-model="time"
+            type="time"
+            class="input"
+        />
+        <input v-else class="input" value="Весь день" disabled />
+      </label>
+    </div>
+
+    <label class="check">
+      <input v-model="allDay" type="checkbox" />
+      Весь день
+    </label>
+
+    <div class="field">
+      <span class="field__label">Категория</span>
+      <div class="cat-chips" role="group" aria-label="Категория события">
+        <button
+            v-for="c in categories"
+            :key="c.value"
+            type="button"
+            class="cat-chip"
+            :class="{ 'cat-chip--active': category === c.value }"
+            :aria-pressed="category === c.value"
+            @click="category = c.value"
+        >
+          <span class="type-dot" :style="{ background: c.color }" aria-hidden="true"></span>
+          {{ c.label }}
+        </button>
+      </div>
+    </div>
+
+    <label class="check">
+      <input v-model="repeat" type="checkbox" />
+      Повторять каждый год
+    </label>
+
+    <p class="event-form__note">Пока события хранятся только в этом браузере.</p>
+
+    <div class="event-form__actions">
+      <button type="button" class="btn btn--outline" @click="$emit('cancel')">Отмена</button>
+      <button type="submit" class="btn btn--primary">Создать событие</button>
+    </div>
+  </form>
+</template>
+
+<script>
+import AppIcon from "@/components/AppIcon.vue";
+import { EVENT_CATEGORIES } from "@/utils/events";
+import { showToast } from "@/composables/toast";
+
+export default {
+  name: "EventForm",
+  components: { AppIcon },
+  props: {
+    initialDate: { type: String, required: true }
+  },
+  emits: ["save", "cancel"],
+
+  data() {
+    return {
+      title: "",
+      date: this.initialDate,
+      allDay: true,
+      time: "09:00",
+      category: "birthday",
+      repeat: false,
+      categories: EVENT_CATEGORIES
+    };
+  },
+
+  methods: {
+    submit() {
+      if (!this.title.trim()) {
+        showToast("Введите название события", "error");
+        return;
+      }
+      if (!this.date) {
+        showToast("Выберите дату", "error");
+        return;
+      }
+
+      this.$emit("save", {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        title: this.title.trim(),
+        date: this.date,
+        time: this.allDay ? null : this.time,
+        category: this.category,
+        repeat: this.repeat ? "yearly" : null
+      });
+    }
+  }
+};
+</script>
+
+<style scoped>
+.event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface-muted);
+  border: 1px solid var(--ui-border);
+}
+
+.event-form__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.event-form__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ui-primary);
+}
+
+.event-form__close {
+  display: inline-flex;
+  border: none;
+  background: transparent;
+  color: var(--ui-text-muted);
+  padding: 4px;
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.event-form__close:hover {
+  background: var(--ui-hover);
+}
+
+.event-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease);
+}
+
+.cat-chip--active {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: #fff;
+}
+
+.type-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.event-form__note {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+.event-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .event-form__row {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

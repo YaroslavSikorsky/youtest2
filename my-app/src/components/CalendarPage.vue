@@ -42,35 +42,67 @@
           </div>
         </div>
 
-        <!-- RIGHT: NOTES -->
+        <!-- RIGHT: EVENTS AND NOTES -->
         <div class="calendar-right">
+          <div class="calendar-right__top">
+            <button class="btn btn--primary" @click="showEventForm = !showEventForm">
+              {{ showEventForm ? "Закрыть" : "+ Событие" }}
+            </button>
+          </div>
+
+          <EventForm
+              v-if="showEventForm"
+              :initial-date="formDefaultDate"
+              @save="saveEvent"
+              @cancel="showEventForm = false"
+          />
+
           <div v-if="!selectedDate" class="notes-empty">
             Выберите день в календаре
           </div>
 
           <div v-else class="selected-date-notes">
             <h3 class="selected-date-title">
-              Заметки на {{ formatDate(selectedDate) }}
+              {{ formatDate(selectedDate) }}
             </h3>
 
-            <div v-if="loading" class="notes-loading">
-              Загрузка...
+            <div v-if="selectedEvents.length" class="event-list">
+              <div v-for="e in selectedEvents" :key="e.id" class="event-item">
+                <span class="type-dot" :style="{ background: categoryOf(e.category).color }" aria-hidden="true"></span>
+                <div class="event-item__body">
+                  <span class="event-item__title">{{ e.title }}</span>
+                  <span class="event-item__meta">
+                    {{ categoryOf(e.category).label }} · {{ e.time || "Весь день" }}{{ e.repeat ? " · каждый год" : "" }}
+                  </span>
+                </div>
+                <button class="event-item__delete" aria-label="Удалить событие" @click="deleteEvent(e.id)">
+                  <AppIcon name="trash" />
+                </button>
+              </div>
             </div>
 
-            <div v-else-if="selectedDateNotes.length === 0" class="notes-empty">
+            <h4 class="selected-date-subtitle">Заметки</h4>
+
+            <div v-if="loading" class="calendar-skeleton" aria-busy="true" aria-label="Загрузка заметок">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line skeleton-line--short"></div>
+              <div class="skeleton-line"></div>
+            </div>
+
+            <div v-else-if="visibleSelectedDateNotes.length === 0" class="notes-empty">
               На эту дату заметок нет
             </div>
 
             <div v-else class="notes-list">
               <div
-                  v-for="note in selectedDateNotes"
+                  v-for="note in visibleSelectedDateNotes"
                   :key="note.id"
                   class="note-item"
                   @click="openNote(note)"
               >
                 <div class="note-item__header">
                   <span class="note-item__title">{{ note.title }}</span>
-                  <span class="note-item__type">{{ note.type }}</span>
+                  <span class="note-item__type">{{ typeLabel(note.type) }}</span>
                 </div>
                 <div class="note-item__text">{{ note.text }}</div>
               </div>
@@ -93,10 +125,17 @@
 <script>
 import { getCalendarNotes, getNotesByDate } from "@/api";
 import NoteDetailsModal from "@/components/NoteDetailsModal.vue";
+import EventForm from "@/components/EventForm.vue";
+import AppIcon from "@/components/AppIcon.vue";
+import { typeLabel } from "@/utils/labels";
+import { isPendingDelete } from "@/composables/pendingDelete";
+import { showToast } from "@/composables/toast";
+import { categoryOf, loadEvents, saveEvents, eventOccursOn } from "@/utils/events";
+import { parseLocalDate, todayISODate } from "@/utils/date";
 
 export default {
   name: "CalendarPage",
-  components: { NoteDetailsModal },
+  components: { NoteDetailsModal, EventForm, AppIcon },
 
   data() {
     const now = new Date();
@@ -108,11 +147,27 @@ export default {
       selectedDateNotes: [],
       loading: false,
       activeNote: null,
-      weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+      weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+      events: [],
+      showEventForm: false
     };
   },
 
   computed: {
+    visibleSelectedDateNotes() {
+      return this.selectedDateNotes.filter(n => !isPendingDelete(n.id));
+    },
+
+    selectedEvents() {
+      if (!this.selectedDate) return [];
+      const dateStr = this.dateToString(this.selectedDate);
+      return this.events.filter(e => eventOccursOn(e, dateStr));
+    },
+
+    formDefaultDate() {
+      return this.selectedDate ? this.dateToString(this.selectedDate) : todayISODate();
+    },
+
     monthName() {
       return [
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -186,10 +241,15 @@ export default {
   },
 
   async mounted() {
+    const user = JSON.parse(localStorage.getItem("user"));
+    this.events = user?.id ? loadEvents(user.id) : [];
     await this.loadCalendarNotes();
   },
 
   methods: {
+    typeLabel,
+    categoryOf,
+
     async loadCalendarNotes() {
       const user = JSON.parse(localStorage.getItem("user"));
       if (!user?.id) return;
@@ -198,13 +258,38 @@ export default {
     },
 
     hasNotesOnDate(date) {
-      const dateStr = this.dateToString(date);
-      return this.calendarNotes.some(n => n.calendarDate === dateStr);
+      return this.getNotesCountOnDate(date) > 0;
     },
 
     getNotesCountOnDate(date) {
       const dateStr = this.dateToString(date);
-      return this.calendarNotes.filter(n => n.calendarDate === dateStr).length;
+      const notes = this.calendarNotes.filter(n => n.calendarDate === dateStr && !isPendingDelete(n.id)).length;
+      const events = this.events.filter(e => eventOccursOn(e, dateStr)).length;
+      return notes + events;
+    },
+
+    saveEvent(event) {
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (!user?.id) return;
+
+      this.events = [...this.events, event];
+      saveEvents(user.id, this.events);
+      this.showEventForm = false;
+
+      const date = parseLocalDate(event.date);
+      this.currentMonth = date.getMonth();
+      this.currentYear = date.getFullYear();
+      this.selectDate({ date });
+      showToast("Событие создано", "success");
+    },
+
+    deleteEvent(id) {
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (!user?.id) return;
+
+      this.events = this.events.filter(e => e.id !== id);
+      saveEvents(user.id, this.events);
+      showToast("Событие удалено", "info");
     },
 
     async selectDate(dayObj) {
@@ -321,14 +406,14 @@ export default {
 
 .btn-nav {
   background: transparent;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--ui-border-strong);
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   cursor: pointer;
   font-size: 20px;
-  color: var(--ui-primary);
-  transition: all 0.2s;
+  color: var(--ui-text);
+  transition: background-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease);
 }
 
 .btn-nav:hover {
@@ -370,17 +455,17 @@ export default {
   align-items: center;
   justify-content: center;
 
-  border-radius: 8px;
+  border-radius: var(--ui-radius-sm);
   border: 1px solid var(--ui-border);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease);
   position: relative;
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 .day-cell:hover {
-  background: rgba(107, 124, 255, 0.05);
-  border-color: var(--ui-primary);
+  background: var(--ui-hover);
+  border-color: var(--ui-border-strong);
 }
 
 .day-cell--other {
@@ -389,8 +474,8 @@ export default {
 }
 
 .day-cell--today {
-  background: rgba(107, 124, 255, 0.1);
-  border-color: var(--ui-primary);
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent);
   font-weight: 700;
 }
 
@@ -401,7 +486,7 @@ export default {
 }
 
 .day-cell--has-notes {
-  border-color: #10b981;
+  border-color: var(--ui-primary-600);
   border-width: 2px;
 }
 
@@ -413,7 +498,7 @@ export default {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: #10b981;
+  background: var(--ui-primary-600);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -429,6 +514,7 @@ export default {
 .calendar-right {
   border-left: 1px solid var(--ui-border);
   padding-left: 24px;
+  overflow-y: auto;
 
   display: flex;
   flex-direction: column;
@@ -443,11 +529,106 @@ export default {
   min-height: 0;
 }
 
+.calendar-right__top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.event-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-muted);
+  border: 1px solid var(--ui-border);
+}
+
+.type-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.event-item__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.event-item__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.event-item__meta {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+.event-item__delete {
+  display: inline-flex;
+  border: none;
+  background: transparent;
+  color: var(--ui-text-muted);
+  padding: 4px;
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.event-item__delete:hover {
+  background: var(--ui-hover);
+  color: #b93a3a;
+}
+
+.selected-date-subtitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+  margin: 0 0 12px;
+}
+
 .selected-date-title {
   font-size: 18px;
   font-weight: 700;
   color: var(--ui-primary);
   margin: 0 0 16px 0;
+}
+
+.calendar-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.skeleton-line {
+  height: 64px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-hover);
+  animation: skeleton-pulse 1.6s var(--ui-ease) infinite;
+}
+
+.skeleton-line--short {
+  width: 70%;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
 .notes-loading,
@@ -470,17 +651,18 @@ export default {
 
 /* NOTE ITEM */
 .note-item {
-  background: var(--ui-bg);
+  background: var(--ui-surface-muted);
   border: 1px solid var(--ui-border);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md);
   padding: 16px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease), transform 0.2s var(--ui-ease);
 }
 
 .note-item:hover {
-  border-color: var(--ui-primary);
-  box-shadow: 0 4px 12px rgba(107, 124, 255, 0.1);
+  border-color: var(--ui-border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .note-item__header {
@@ -500,8 +682,8 @@ export default {
 .note-item__type {
   font-size: 11px;
   font-weight: 600;
-  background: rgba(107, 124, 255, 0.1);
-  color: var(--ui-primary);
+  background: var(--ui-hover);
+  color: var(--ui-text);
   padding: 4px 8px;
   border-radius: 6px;
   text-transform: uppercase;
