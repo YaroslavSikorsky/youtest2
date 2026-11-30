@@ -67,7 +67,7 @@ public interface NotesRepository extends CrudRepository<Note, UUID> {
 
     // Обновить только статус (для drag & drop в канбане)
     @Modifying
-    @Query("UPDATE public.notes SET status = :status WHERE id = :id")
+    @Query("UPDATE public.notes SET status = :status, done = (:status = 'DONE') WHERE id = :id")
     Integer updateStatus(@Param("id") UUID id, @Param("status") String status);
 
     // Удалить заметку
