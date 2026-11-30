@@ -1,75 +1,86 @@
 <template>
-  <!-- 🔵 СИСТЕМНАЯ ВЫДВИЖНАЯ ПОЛОСКА (ПОВЕРХ ВСЕГО) -->
-  <SystemDrawer />
-
   <div class="notes-screen">
-    <!-- SIDEBAR С ТЕМАМИ -->
-    <aside class="notes-sidebar">
-      <nav class="notes-menu">
-        <router-link to="/profile" class="notes-menu__item notes-menu__item--muted">
-          Профиль
-        </router-link>
+    <main class="notes-main">
+      <header class="notes-main__header">
+        <div>
+          <h1 class="notes-main__title">
+            {{ selectedType ? typeLabel(selectedType) : "Мои заметки" }}
+          </h1>
+          <p class="notes-main__count">Заметок: {{ currentCount }}</p>
+        </div>
 
-        <router-link to="/notes" class="notes-menu__item notes-menu__item--muted">
-          Мои заметки
-        </router-link>
+        <div class="notes-actions">
+          <div v-if="hasNotes" class="segmented" role="group" aria-label="Вид списка">
+            <button
+                class="segmented__item"
+                :class="{ 'segmented__item--active': viewMode === 'list' }"
+                :aria-pressed="viewMode === 'list'"
+                @click="setView('list')"
+            >
+              Список
+            </button>
+            <button
+                class="segmented__item"
+                :class="{ 'segmented__item--active': viewMode === 'kanban' }"
+                :aria-pressed="viewMode === 'kanban'"
+                @click="setView('kanban')"
+            >
+              Канбан
+            </button>
+          </div>
 
-        <router-link to="/calendar" class="notes-menu__item">
-          Календарь
-        </router-link>
+          <button class="btn btn--primary" @click="toggleMode">
+            {{ mode === "edit" ? "Закрыть" : "+ Новая заметка" }}
+          </button>
+        </div>
+      </header>
 
-        <div class="notes-menu__divider"></div>
+      <nav class="filter-bar" aria-label="Фильтр по типу">
+        <button
+            class="filter-chip"
+            :class="{ 'filter-chip--active': !selectedType }"
+            :aria-pressed="!selectedType"
+            @click="selectedType = null"
+        >
+          Все
+          <span class="filter-chip__count">{{ totalCount }}</span>
+        </button>
 
         <button
             v-for="t in types"
             :key="t"
-            class="notes-menu__item"
-            :class="{ 'notes-menu__item--active': selectedType === t }"
+            class="filter-chip"
+            :class="{ 'filter-chip--active': selectedType === t, 'filter-chip--empty': !typeCounts[t] }"
+            :aria-pressed="selectedType === t"
             @click="selectedType = t"
         >
-          {{ t }}
+          <span class="type-dot" :style="{ background: typeColor(t) }" aria-hidden="true"></span>
+          {{ typeLabel(t) }}
+          <span class="filter-chip__count">{{ typeCounts[t] || 0 }}</span>
         </button>
       </nav>
-    </aside>
-
-    <!-- MAIN -->
-    <main class="notes-main">
-      <header class="notes-main__header">
-        <h1 class="notes-main__title">
-          {{ selectedType || "Заметки" }}
-        </h1>
-
-        <!-- ⬇️ НИЧЕГО НЕ ЛОМАЕМ: просто оборачиваем кнопки -->
-        <div style="display: flex; gap: 12px">
-          <button class="notes-toggle" @click="toggleView">
-            {{ viewMode === "list" ? "Канбан" : "Список" }}
-          </button>
-
-          <button class="notes-toggle" @click="toggleMode">
-            {{ mode === "edit" ? "Показать записи" : "Новая запись" }}
-          </button>
-        </div>
-      </header>
 
       <!-- ADD -->
       <AddNote
           v-if="mode === 'edit'"
           :user-id="userId"
           :note-type="selectedType"
+          :types="types"
           @added="onAdded"
       />
 
       <!-- LIST -->
       <NotesList
-          v-if="mode !== 'edit' && viewMode === 'list'"
+          v-if="mode !== 'edit' && effectiveView === 'list'"
           :user-id="userId"
           :type="selectedType"
           :refresh-key="refreshKey"
+          @create="mode = 'edit'"
       />
 
       <!-- KANBAN -->
       <NotesKanban
-          v-if="mode !== 'edit' && viewMode === 'kanban'"
+          v-if="mode !== 'edit' && effectiveView === 'kanban'"
           :user-id="userId"
           :type="selectedType"
           :refresh-key="refreshKey"
@@ -79,19 +90,19 @@
 </template>
 
 <script>
-import { getTypes, addNote } from "@/api";
+import { getTypes, getNotes, addNote } from "@/api";
 import AddNote from "@/components/AddNote.vue";
 import NotesList from "@/components/NotesList.vue";
 import NotesKanban from "@/components/NotesKanban.vue";
-import SystemDrawer from "@/components/SystemDrawer.vue";
+import { typeLabel, typeColor } from "@/utils/labels";
+import { isPendingDelete } from "@/composables/pendingDelete";
 
 export default {
   name: "NotesPage",
   components: {
     AddNote,
     NotesList,
-    NotesKanban,
-    SystemDrawer
+    NotesKanban
   },
 
   data() {
@@ -99,10 +110,44 @@ export default {
       types: [],
       selectedType: null,
       userId: null,
-      mode: "edit",
+      mode: "list",
       refreshKey: 0,
-      viewMode: localStorage.getItem("notes:viewMode") || "list"
+      viewMode: localStorage.getItem("notes:viewMode") || "list",
+      allNotes: []
     };
+  },
+
+  computed: {
+    visibleNotes() {
+      return this.allNotes.filter(n => !isPendingDelete(n.id));
+    },
+
+    totalCount() {
+      return this.visibleNotes.length;
+    },
+
+    typeCounts() {
+      return this.visibleNotes.reduce((counts, n) => {
+        counts[n.type] = (counts[n.type] || 0) + 1;
+        return counts;
+      }, {});
+    },
+
+    currentCount() {
+      return this.selectedType ? (this.typeCounts[this.selectedType] || 0) : this.totalCount;
+    },
+
+    hasNotes() {
+      return this.currentCount > 0;
+    },
+
+    effectiveView() {
+      return this.hasNotes ? this.viewMode : "list";
+    }
+  },
+
+  watch: {
+    refreshKey: "loadNotes"
   },
 
   async mounted() {
@@ -117,16 +162,29 @@ export default {
 
     const user = JSON.parse(localStorage.getItem("user"));
     this.userId = user?.id || null;
+    this.loadNotes();
   },
 
   methods: {
+    typeLabel,
+    typeColor,
+
+    async loadNotes() {
+      if (!this.userId) return;
+      try {
+        this.allNotes = await getNotes(this.userId, "");
+      } catch {
+        this.allNotes = [];
+      }
+    },
+
     toggleMode() {
       this.mode = this.mode === "edit" ? "list" : "edit";
     },
 
-    toggleView() {
-      this.viewMode = this.viewMode === "list" ? "kanban" : "list";
-      localStorage.setItem("notes:viewMode", this.viewMode);
+    setView(view) {
+      this.viewMode = view;
+      localStorage.setItem("notes:viewMode", view);
     },
 
     async onAdded(payload) {
@@ -139,107 +197,146 @@ export default {
 </script>
 
 <style scoped>
-/* 🔥 СТИЛИ ПОЛНОСТЬЮ ТВОИ, НЕ МЕНЯЛ */
 .notes-screen {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  height: calc(100vh - 62px);
-  margin-top: 62px;
+  min-height: calc(100vh - var(--ui-header-h));
+  margin-top: var(--ui-header-h);
 }
 
-/* SIDEBAR */
-.notes-sidebar {
-  background: #ffffff;
-  border-right: 1px solid var(--ui-border);
-  display: flex;
-  flex-direction: column;
-  padding: 32px 24px;
-}
-
-.notes-logo {
-  font-size: 32px;
-  font-weight: 800;
-  color: var(--ui-primary);
-  margin-bottom: 32px;
-}
-
-.notes-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-left: 1cm;
-}
-
-.notes-menu__item {
-  text-align: left;
-  padding: 8px 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 15px;
-  color: var(--ui-primary);
-}
-
-.notes-menu__item--muted {
-  color: var(--ui-text-muted);
-}
-
-.notes-menu__item--active {
-  font-weight: 700;
-}
-
-.notes-menu__divider {
-  height: 1px;
-  margin: 16px 0;
-  background: var(--ui-border);
-}
-
-/* MAIN */
 .notes-main {
-  padding: 40px 56px;
-  background: var(--ui-bg);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px 48px 56px;
 }
 
 .notes-main__header {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: 16px;
 }
 
 .notes-main__title {
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 700;
-  color: var(--ui-primary);
+  letter-spacing: -0.03em;
+  color: var(--ui-text);
 }
 
-.notes-toggle {
+.notes-main__count {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.notes-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ui-hover);
+}
+
+.segmented__item {
   border: none;
   background: transparent;
-  color: var(--ui-primary);
+  color: var(--ui-text-muted);
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 6px 10px;
+  font-weight: 600;
+  padding: 7px 14px;
   border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease);
 }
 
-.notes-toggle:hover {
-  background: rgba(107, 124, 255, 0.08);
+.segmented__item--active {
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: var(--shadow-sm);
 }
 
-/* MOBILE */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 28px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ui-ease), color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease), opacity 0.2s var(--ui-ease);
+}
+
+.filter-chip:hover {
+  border-color: var(--ui-text-muted);
+}
+
+.filter-chip--empty:not(.filter-chip--active) {
+  opacity: 0.5;
+}
+
+.filter-chip--active {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: #fff;
+}
+
+.filter-chip__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ui-hover);
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.filter-chip--active .filter-chip__count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.type-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
 @media (max-width: 900px) {
-  .notes-screen {
-    grid-template-columns: 1fr;
-  }
-
-  .notes-sidebar {
-    display: none;
-  }
-
   .notes-main {
-    padding: 20px;
+    padding: 24px 20px 40px;
+  }
+
+  .notes-main__header {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 </style>
