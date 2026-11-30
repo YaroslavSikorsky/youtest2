@@ -1,26 +1,44 @@
 <template>
   <div class="auth-page">
-    <AppHeader />
+    <div class="auth-card">
+      <section class="auth-art">
+        <WaveArt />
+        <div class="auth-art__brand">
+          <span class="auth-art__wordmark">МЫС.</span>
+          <span class="auth-art__slogan">Место, где живут ваши мысли</span>
+        </div>
+      </section>
 
-    <div class="auth-container">
-      <div class="auth-card">
-        <h2 class="auth-title">Регистрация</h2>
+      <section class="auth-form-wrap">
+        <h2 class="auth-title">Создайте пространство.</h2>
+        <p class="auth-sub">Личные заметки и общие планы в одном месте</p>
 
         <form @submit.prevent="handleRegister" class="auth-form">
-          <input
-              v-model="email"
-              type="email"
-              class="input"
-              placeholder="Почта"
-              required
-          />
-          <input
-              v-model="password"
-              type="password"
-              class="input"
-              placeholder="Пароль"
-              required
-          />
+          <label class="field">
+            <span class="field__label">Электронная почта</span>
+            <input
+                v-model="email"
+                type="email"
+                name="email"
+                autocomplete="email"
+                class="input"
+                placeholder="mail@example.ru"
+                required
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Пароль</span>
+            <input
+                v-model="password"
+                type="password"
+                name="password"
+                autocomplete="new-password"
+                class="input"
+                placeholder="Придумайте пароль"
+                required
+            />
+          </label>
 
           <div v-if="error" class="auth-error">
             {{ error }}
@@ -35,23 +53,21 @@
           </button>
         </form>
 
-        <p class="auth-footer">
-          Уже есть аккаунт?
-          <router-link to="/login" class="btn btn--ghost">
-            Войти
-          </router-link>
-        </p>
-      </div>
+        <div class="auth-divider"></div>
+
+        <p class="auth-footer">Уже есть аккаунт?</p>
+        <router-link to="/login" class="btn btn--outline btn--full">Войти</router-link>
+      </section>
     </div>
   </div>
 </template>
 
 <script>
-import AppHeader from "@/components/AppHeader.vue";
+import WaveArt from "@/components/WaveArt.vue";
 import { API_URL } from "@/api";
 
 export default {
-  components: { AppHeader },
+  components: { WaveArt },
   data() {
     return {
       email: "",
@@ -92,66 +108,126 @@ export default {
   min-height: 100vh;
   background: var(--ui-bg);
   display: flex;
-  flex-direction: column;
-}
-
-.auth-container {
-  flex: 1;
-  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: flex-start;
-  padding-top: 140px;
-  width: 100%;
+  padding: 40px 20px;
 }
 
 .auth-card {
-  background: var(--ui-surface);
-  padding: 32px 28px;
-  border-radius: var(--ui-radius-lg);
-  box-shadow: var(--shadow-md);
-  border: none;
   width: 100%;
-  max-width: 520px; /* увеличенная ширина для гармоничного вида */
+  max-width: 920px;
+  min-height: 540px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--ui-surface);
+  border-radius: 28px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.auth-art {
+  position: relative;
+  background: var(--ui-sage-100);
+  overflow: hidden;
+}
+
+.auth-art__brand {
+  position: absolute;
+  left: 40px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 60%;
+}
+
+.auth-art__wordmark {
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--ui-primary);
+}
+
+.auth-art__slogan {
+  font-size: 15px;
+  color: var(--ui-primary);
+}
+
+.auth-form-wrap {
+  padding: 48px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .auth-title {
-  text-align: center;
-  margin-bottom: 24px;
-  font-size: 24px; /* чуть больше заголовка */
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ui-primary);
+}
+
+.auth-sub {
+  margin-top: 6px;
+  margin-bottom: 28px;
+  font-size: 15px;
+  color: var(--ui-text-muted);
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px; /* увеличен отступ между полями */
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text-muted);
 }
 
 .auth-error {
-  color: #d33;
+  color: #b93a3a;
   font-size: 14px;
-  text-align: center;
+}
+
+.auth-divider {
+  height: 1px;
+  background: var(--ui-border);
+  margin: 28px 0 20px;
 }
 
 .auth-footer {
   text-align: center;
-  margin-top: 16px;
+  font-size: 14px;
   color: var(--ui-text-muted);
+  margin-bottom: 12px;
 }
 
-.auth-footer .btn {
-  margin-left: 8px;
-  padding: 8px 12px;
-}
-
-/* Адаптивность */
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .auth-card {
-    max-width: 90%;
-    padding: 28px 20px;
+    grid-template-columns: 1fr;
+    min-height: auto;
   }
 
-  .auth-title {
-    font-size: 22px;
+  .auth-art {
+    height: 200px;
+  }
+
+  .auth-art__wordmark {
+    font-size: 52px;
+  }
+
+  .auth-form-wrap {
+    padding: 32px 24px;
   }
 }
 </style>

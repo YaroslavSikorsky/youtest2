@@ -1,34 +1,48 @@
 <template>
   <div class="auth-page">
-    <AppHeader />
+    <div class="auth-card">
+      <section class="auth-art">
+        <WaveArt />
+        <div class="auth-art__brand">
+          <span class="auth-art__wordmark">МЫС.</span>
+          <span class="auth-art__slogan">Место, где живут ваши мысли</span>
+        </div>
+      </section>
 
-    <div class="auth-container">
-      <div class="auth-card">
-        <h2 class="auth-title">Войти</h2>
+      <section class="auth-form-wrap">
+        <h2 class="auth-title">С возвращением.</h2>
+        <p class="auth-sub">Войдите в своё пространство</p>
 
         <form @submit.prevent="handleLogin" class="auth-form">
-          <input v-model="email" type="email" class="input" placeholder="Email" required />
-          <input v-model="password" type="password" class="input" placeholder="Пароль" required />
+          <label class="field">
+            <span class="field__label">Электронная почта</span>
+            <input v-model="email" type="email" name="email" autocomplete="email" class="input" placeholder="mail@example.ru" required />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Пароль</span>
+            <input v-model="password" type="password" name="password" autocomplete="current-password" class="input" placeholder="Введите пароль" required />
+          </label>
+
           <button class="btn btn--primary btn--full" type="submit">Войти</button>
         </form>
 
-        <p class="auth-footer">
-          Нет аккаунта?
-          <router-link to="/register" class="btn btn--ghost">
-            Регистрация
-          </router-link>
-        </p>
-      </div>
+        <div class="auth-divider"></div>
+
+        <p class="auth-footer">Ещё нет аккаунта?</p>
+        <router-link to="/register" class="btn btn--outline btn--full">Создать аккаунт</router-link>
+      </section>
     </div>
   </div>
 </template>
 
 <script>
-import AppHeader from "@/components/AppHeader.vue";
+import WaveArt from "@/components/WaveArt.vue";
 import { API_URL } from "@/api";
+import { showToast } from "@/composables/toast";
 
 export default {
-  components: { AppHeader },
+  components: { WaveArt },
   data() {
     return { email: "", password: "" };
   },
@@ -42,7 +56,7 @@ export default {
         });
 
         if (!res.ok) {
-          alert(await res.text());
+          showToast(await res.text(), "error");
           return;
         }
 
@@ -52,7 +66,7 @@ export default {
         this.$router.push("/notes");
       } catch (e) {
         console.error(e);
-        alert("Ошибка сервера");
+        showToast("Ошибка сервера", "error");
       }
     },
   },
@@ -64,59 +78,121 @@ export default {
   min-height: 100vh;
   background: var(--ui-bg);
   display: flex;
-  flex-direction: column;
-}
-
-.auth-container {
-  flex: 1;
-  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: flex-start;
-  padding-top: 140px;
-  width: 100%;
+  padding: 40px 20px;
 }
 
 .auth-card {
-  background: var(--ui-surface);
-  padding: 32px 28px;
-  border-radius: var(--ui-radius-lg);
-  box-shadow: var(--shadow-md);
-  border: none;
   width: 100%;
-  max-width: 520px; /* увеличенная ширина */
+  max-width: 920px;
+  min-height: 540px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--ui-surface);
+  border-radius: 28px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.auth-art {
+  position: relative;
+  background: var(--ui-sage-100);
+  overflow: hidden;
+}
+
+.auth-art__brand {
+  position: absolute;
+  left: 40px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 60%;
+}
+
+.auth-art__wordmark {
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--ui-primary);
+}
+
+.auth-art__slogan {
+  font-size: 15px;
+  color: var(--ui-primary);
+}
+
+.auth-form-wrap {
+  padding: 48px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .auth-title {
-  text-align: center;
-  margin-bottom: 24px;
-  font-size: 24px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ui-primary);
+}
+
+.auth-sub {
+  margin-top: 6px;
+  margin-bottom: 28px;
+  font-size: 15px;
+  color: var(--ui-text-muted);
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+}
+
+.auth-divider {
+  height: 1px;
+  background: var(--ui-border);
+  margin: 28px 0 20px;
 }
 
 .auth-footer {
   text-align: center;
-  margin-top: 16px;
+  font-size: 14px;
   color: var(--ui-text-muted);
+  margin-bottom: 12px;
 }
 
-.auth-footer .btn {
-  margin-left: 8px;
-  padding: 8px 12px;
-}
-
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .auth-card {
-    max-width: 90%;
-    padding: 28px 20px;
+    grid-template-columns: 1fr;
+    min-height: auto;
   }
 
-  .auth-title {
-    font-size: 22px;
+  .auth-art {
+    height: 200px;
+  }
+
+  .auth-art__wordmark {
+    font-size: 52px;
+  }
+
+  .auth-form-wrap {
+    padding: 32px 24px;
   }
 }
 </style>

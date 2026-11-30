@@ -16,8 +16,8 @@ const routes = [
         meta: {requiresAuth: true} // 🔐
     },
 
-    {path: "/login", component: LoginPage},
-    {path: "/register", component: RegisterPage},
+    {path: "/login", component: LoginPage, meta: {noHeader: true}},
+    {path: "/register", component: RegisterPage, meta: {noHeader: true}},
 
     {
         path: "/profile",
