@@ -107,7 +107,7 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 /* PAGE */
 .profile-page {
   min-height: 100vh;
@@ -148,6 +148,7 @@ export default {
   height: 84px;
   border-radius: 50%;
   background: var(--ui-primary);
+  letter-spacing: 0.02em;
   color: #fff;
   font-size: 30px;
   font-weight: 700;

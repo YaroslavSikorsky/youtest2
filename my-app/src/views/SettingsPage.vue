@@ -17,7 +17,7 @@
           <div class="types-grid">
             <label v-for="t in allTypes" :key="t" class="type-checkbox">
               <input type="checkbox" v-model="visibleTypes" :value="t" />
-              {{ t }}
+              {{ typeLabel(t) }}
             </label>
           </div>
         </div>
@@ -67,6 +67,8 @@
 
 <script>
 import { getTypes } from "@/api";
+import { typeLabel } from "@/utils/labels";
+import { showToast } from "@/composables/toast";
 
 export default {
   name: "SettingsPage",
@@ -108,6 +110,8 @@ export default {
     this.members = JSON.parse(localStorage.getItem("groupMembers")) || [];
   },
   methods: {
+    typeLabel,
+
     save() {
       const settings = {
         visibleTypes: this.visibleTypes,
@@ -115,13 +119,13 @@ export default {
       };
       localStorage.setItem("settings", JSON.stringify(settings));
       localStorage.setItem("groupMembers", JSON.stringify(this.members));
-      alert("Настройки сохранены");
+      showToast("Настройки сохранены", "success");
     },
     invite() {
       if (!this.inviteEmail) return;
       this.members.push({ name: this.inviteEmail.split("@")[0], email: this.inviteEmail });
       this.inviteEmail = "";
-      alert("Приглашение отправлено (симуляция)");
+      showToast("Приглашение отправлено (симуляция)");
     }
   }
 };
@@ -189,16 +193,21 @@ export default {
 }
 
 .type-checkbox {
-  background: #fff;
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-  padding: 6px 12px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 999px;
+  padding: 7px 14px;
   cursor: pointer;
   font-size: 14px;
   user-select: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  transition: border-color 0.2s var(--ui-ease), background-color 0.2s var(--ui-ease);
+}
+
+.type-checkbox:hover {
+  border-color: var(--ui-text-muted);
 }
 
 .type-checkbox input {
@@ -213,9 +222,10 @@ export default {
 }
 
 .group-member {
-  padding: 6px 12px;
-  background: #f5f5f5;
-  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--ui-surface-muted);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
   font-size: 14px;
   color: var(--ui-text);
 }

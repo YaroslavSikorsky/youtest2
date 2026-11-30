@@ -100,8 +100,9 @@ export default {
 
 .payment-title {
   margin: 0;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .payment-subtitle {
@@ -117,7 +118,7 @@ export default {
   align-items: center;
   padding: 20px;
   border-radius: var(--ui-radius-md);
-  background: #f6f7ff;
+  background: var(--ui-surface-muted);
   border: 1px solid var(--ui-border);
 }
 
