@@ -66,6 +66,21 @@
             Сделано
           </label>
 
+          <!-- Общая заметка -->
+          <label
+              class="check"
+              :class="{ 'check--disabled': !hasMembers }"
+              :title="hasMembers ? '' : 'Сначала добавьте участника в настройках'"
+          >
+            <input
+                type="checkbox"
+                :checked="shared"
+                :disabled="!hasMembers"
+                @change="onShareChange"
+            />
+            Общая с пространством «Мы»
+          </label>
+
           <!-- Дата создания -->
           <span class="modal-date">{{ formattedDate }}</span>
         </div>
@@ -90,6 +105,7 @@ import { typeLabel } from "@/utils/labels";
 import { showToast } from "@/composables/toast";
 import { scheduleDelete } from "@/composables/pendingDelete";
 import { parseLocalDate, todayISODate } from "@/utils/date";
+import { spaceState, isNoteShared, toggleNoteShared } from "@/composables/space";
 
 export default {
   name: "NoteDetailsModal",
@@ -118,11 +134,16 @@ export default {
         status: this.note.status || 'TODO'
       },
       originalNote: null, // для отмены изменений
-      visibleElements
+      visibleElements,
+      shared: isNoteShared(this.note.id)
     };
   },
 
   computed: {
+    hasMembers() {
+      return spaceState.members.length > 0;
+    },
+
     formattedDate() {
       const date = parseLocalDate(this.localNote.createdAt);
       if (!date) return "Без даты";
@@ -162,6 +183,12 @@ export default {
 
     onDoneChange() {
       this.localNote.status = this.localNote.done ? 'DONE' : 'TODO';
+    },
+
+    onShareChange() {
+      const shared = toggleNoteShared(this.localNote.id);
+      this.shared = shared;
+      showToast(shared ? "Заметка появилась в пространстве «Мы»" : "Заметка убрана из общего пространства");
     },
 
     onCalendarChange() {
@@ -411,10 +438,23 @@ export default {
   background: var(--ui-hover);
 }
 
+.check--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.check--disabled:hover {
+  background: transparent;
+}
+
 .check input[type="checkbox"] {
   cursor: pointer;
   width: 18px;
   height: 18px;
+}
+
+.check--disabled input[type="checkbox"] {
+  cursor: not-allowed;
 }
 
 .input-date {

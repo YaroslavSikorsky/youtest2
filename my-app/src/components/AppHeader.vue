@@ -98,6 +98,7 @@
 
 <script>
 import AppIcon from "@/components/AppIcon.vue";
+import { spaceState, setSpace as applySpace, refreshMembers } from "@/composables/space";
 
 export default {
   name: "AppHeader",
@@ -106,7 +107,6 @@ export default {
     return {
       user: null,
       dropdownOpen: false,
-      space: localStorage.getItem("space:mode") || "me",
       menuItems: [
         { label: "Заметки", path: "/notes", icon: "pencil" },
         { label: "Календарь", path: "/calendar", icon: "calendar" },
@@ -143,6 +143,10 @@ export default {
 
     accountHint() {
       return this.space === "us" ? "Совместное пространство" : "Личный аккаунт";
+    },
+
+    space() {
+      return spaceState.mode;
     }
   },
 
@@ -150,6 +154,7 @@ export default {
     syncUser() {
       const savedUser = localStorage.getItem("user");
       this.user = savedUser ? JSON.parse(savedUser) : null;
+      refreshMembers();
     },
 
     toggleDropdown() {
@@ -157,8 +162,7 @@ export default {
     },
 
     setSpace(space) {
-      this.space = space;
-      localStorage.setItem("space:mode", space);
+      applySpace(space);
     },
 
     handleClickOutside(e) {
@@ -255,6 +259,7 @@ export default {
 
 .space-switch {
   display: inline-flex;
+  flex-shrink: 0;
   padding: 3px;
   border-radius: 999px;
   background: var(--ui-sage-100);
@@ -281,6 +286,7 @@ export default {
 .user-dropdown {
   position: relative;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .user-trigger {

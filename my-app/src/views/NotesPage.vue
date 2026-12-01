@@ -4,7 +4,7 @@
       <header class="notes-main__header">
         <div>
           <h1 class="notes-main__title">
-            {{ selectedType ? typeLabel(selectedType) : "Мои заметки" }}
+            {{ pageTitle }}
           </h1>
           <p class="notes-main__count">Заметок: {{ currentCount }}</p>
         </div>
@@ -29,11 +29,13 @@
             </button>
           </div>
 
-          <button class="btn btn--primary" @click="toggleMode">
+          <button v-if="!isShared" class="btn btn--primary" @click="toggleMode">
             {{ mode === "edit" ? "Закрыть" : "+ Новая заметка" }}
           </button>
         </div>
       </header>
+
+      <SpaceStrip v-if="isShared" />
 
       <nav
           class="filter-bar"
@@ -68,7 +70,7 @@
 
       <!-- ADD -->
       <AddNote
-          v-if="mode === 'edit'"
+          v-if="mode === 'edit' && !isShared"
           :user-id="userId"
           :note-type="selectedType"
           :types="types"
@@ -81,6 +83,7 @@
           :user-id="userId"
           :type="selectedType"
           :refresh-key="refreshKey"
+          :shared-only="isShared"
           @create="mode = 'edit'"
       />
 
@@ -90,6 +93,7 @@
           :user-id="userId"
           :type="selectedType"
           :refresh-key="refreshKey"
+          :shared-only="isShared"
       />
     </main>
   </div>
@@ -100,15 +104,18 @@ import { getTypes, getNotes, addNote } from "@/api";
 import AddNote from "@/components/AddNote.vue";
 import NotesList from "@/components/NotesList.vue";
 import NotesKanban from "@/components/NotesKanban.vue";
+import SpaceStrip from "@/components/SpaceStrip.vue";
 import { typeLabel, typeColor } from "@/utils/labels";
 import { isPendingDelete } from "@/composables/pendingDelete";
+import { spaceState, isNoteShared } from "@/composables/space";
 
 export default {
   name: "NotesPage",
   components: {
     AddNote,
     NotesList,
-    NotesKanban
+    NotesKanban,
+    SpaceStrip
   },
 
   data() {
@@ -126,8 +133,21 @@ export default {
   },
 
   computed: {
+    isShared() {
+      return spaceState.mode === "us";
+    },
+
+    pageTitle() {
+      if (this.selectedType) return typeLabel(this.selectedType);
+      return this.isShared ? "Общие заметки" : "Мои заметки";
+    },
+
     visibleNotes() {
-      return this.allNotes.filter(n => !isPendingDelete(n.id));
+      const notes = this.allNotes.filter(n => !isPendingDelete(n.id));
+      if (!this.isShared) return notes;
+      // читаем версию, чтобы пересчитать состав при изменении общих заметок
+      void spaceState.sharedVersion;
+      return notes.filter(n => isNoteShared(n.id));
     },
 
     totalCount() {

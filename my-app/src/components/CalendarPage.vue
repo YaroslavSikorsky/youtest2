@@ -44,6 +44,8 @@
 
         <!-- RIGHT: EVENTS AND NOTES -->
         <div class="calendar-right">
+          <SpaceStrip v-if="isShared" class="calendar-space" />
+
           <div class="calendar-right__top">
             <button class="btn btn--primary" @click="showEventForm = !showEventForm">
               {{ showEventForm ? "Закрыть" : "+ Событие" }}
@@ -53,6 +55,7 @@
           <EventForm
               v-if="showEventForm"
               :initial-date="formDefaultDate"
+              :default-shared="isShared"
               @save="saveEvent"
               @cancel="showEventForm = false"
           />
@@ -72,9 +75,17 @@
                 <div class="event-item__body">
                   <span class="event-item__title">{{ e.title }}</span>
                   <span class="event-item__meta">
-                    {{ categoryOf(e.category).label }} · {{ e.time || "Весь день" }}{{ e.repeat ? " · каждый год" : "" }}
+                    {{ categoryOf(e.category).label }} · {{ e.time || "Весь день" }}{{ e.repeat ? " · каждый год" : "" }}{{ e.shared ? " · общее" : "" }}
                   </span>
                 </div>
+                <button
+                    class="event-item__share"
+                    :class="{ 'event-item__share--on': e.shared }"
+                    :title="e.shared ? 'Убрать из общего пространства' : 'Поделиться в «Мы»'"
+                    @click="toggleShared(e)"
+                >
+                  {{ e.shared ? "Мы" : "+ Мы" }}
+                </button>
                 <button class="event-item__delete" aria-label="Удалить событие" @click="deleteEvent(e.id)">
                   <AppIcon name="trash" />
                 </button>
@@ -132,10 +143,12 @@ import { isPendingDelete } from "@/composables/pendingDelete";
 import { showToast } from "@/composables/toast";
 import { categoryOf, loadEvents, saveEvents, eventOccursOn } from "@/utils/events";
 import { parseLocalDate, todayISODate } from "@/utils/date";
+import { spaceState, isNoteShared } from "@/composables/space";
+import SpaceStrip from "@/components/SpaceStrip.vue";
 
 export default {
   name: "CalendarPage",
-  components: { NoteDetailsModal, EventForm, AppIcon },
+  components: { NoteDetailsModal, EventForm, AppIcon, SpaceStrip },
 
   data() {
     const now = new Date();
@@ -154,14 +167,24 @@ export default {
   },
 
   computed: {
+    isShared() {
+      return spaceState.mode === "us";
+    },
+
     visibleSelectedDateNotes() {
-      return this.selectedDateNotes.filter(n => !isPendingDelete(n.id));
+      const notes = this.selectedDateNotes.filter(n => !isPendingDelete(n.id));
+      if (!this.isShared) return notes;
+      void spaceState.sharedVersion;
+      return notes.filter(n => isNoteShared(n.id));
     },
 
     selectedEvents() {
       if (!this.selectedDate) return [];
+      void spaceState.sharedVersion;
       const dateStr = this.dateToString(this.selectedDate);
-      return this.events.filter(e => eventOccursOn(e, dateStr));
+      return this.events.filter(
+          e => eventOccursOn(e, dateStr) && (!this.isShared || e.shared)
+      );
     },
 
     formDefaultDate() {
@@ -263,8 +286,14 @@ export default {
 
     getNotesCountOnDate(date) {
       const dateStr = this.dateToString(date);
-      const notes = this.calendarNotes.filter(n => n.calendarDate === dateStr && !isPendingDelete(n.id)).length;
-      const events = this.events.filter(e => eventOccursOn(e, dateStr)).length;
+      void spaceState.sharedVersion;
+      const notes = this.calendarNotes.filter(n => {
+        if (n.calendarDate !== dateStr || isPendingDelete(n.id)) return false;
+        return !this.isShared || isNoteShared(n.id);
+      }).length;
+      const events = this.events.filter(
+          e => eventOccursOn(e, dateStr) && (!this.isShared || e.shared)
+      ).length;
       return notes + events;
     },
 
@@ -290,6 +319,23 @@ export default {
       this.events = this.events.filter(e => e.id !== id);
       saveEvents(user.id, this.events);
       showToast("Событие удалено", "info");
+    },
+
+    toggleShared(event) {
+      const user = JSON.parse(localStorage.getItem("user"));
+      if (!user?.id) return;
+
+      if (!event.shared && !spaceState.members.length) {
+        showToast("Сначала добавьте участника в настройках", "error");
+        return;
+      }
+
+      this.events = this.events.map(e =>
+          e.id === event.id ? { ...e, shared: !e.shared } : e
+      );
+      saveEvents(user.id, this.events);
+      spaceState.sharedVersion += 1;
+      showToast(event.shared ? "Событие убрано из общего пространства" : "Событие появилось в «Мы»");
     },
 
     async selectDate(dayObj) {
@@ -511,6 +557,17 @@ export default {
 }
 
 /* RIGHT COLUMN */
+.calendar-space {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+}
+
+.calendar-space :deep(.space-strip__avatar) {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+
 .calendar-right {
   border-left: 1px solid var(--ui-border);
   padding-left: 24px;
@@ -577,6 +634,31 @@ export default {
 .event-item__meta {
   font-size: 12px;
   color: var(--ui-text-muted);
+}
+
+.event-item__share {
+  padding: 4px 8px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ui-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s var(--ui-ease), border-color 0.15s var(--ui-ease), color 0.15s var(--ui-ease);
+}
+
+.event-item__share:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+
+.event-item__share--on {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+  color: #fff;
 }
 
 .event-item__delete {

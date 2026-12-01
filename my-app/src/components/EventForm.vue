@@ -58,6 +58,11 @@
       Повторять каждый год
     </label>
 
+    <label class="check" :class="{ 'check--disabled': !hasMembers }" :title="hasMembers ? '' : 'Сначала добавьте участника в настройках'">
+      <input v-model="shared" type="checkbox" :disabled="!hasMembers" />
+      Поделиться в пространстве «Мы»
+    </label>
+
     <p class="event-form__note">Пока события хранятся только в этом браузере.</p>
 
     <div class="event-form__actions">
@@ -71,12 +76,14 @@
 import AppIcon from "@/components/AppIcon.vue";
 import { EVENT_CATEGORIES } from "@/utils/events";
 import { showToast } from "@/composables/toast";
+import { spaceState } from "@/composables/space";
 
 export default {
   name: "EventForm",
   components: { AppIcon },
   props: {
-    initialDate: { type: String, required: true }
+    initialDate: { type: String, required: true },
+    defaultShared: { type: Boolean, default: false }
   },
   emits: ["save", "cancel"],
 
@@ -88,8 +95,15 @@ export default {
       time: "09:00",
       category: "birthday",
       repeat: false,
+      shared: this.defaultShared && spaceState.members.length > 0,
       categories: EVENT_CATEGORIES
     };
+  },
+
+  computed: {
+    hasMembers() {
+      return spaceState.members.length > 0;
+    }
   },
 
   methods: {
@@ -109,7 +123,8 @@ export default {
         date: this.date,
         time: this.allDay ? null : this.time,
         category: this.category,
-        repeat: this.repeat ? "yearly" : null
+        repeat: this.repeat ? "yearly" : null,
+        shared: this.shared
       });
     }
   }
@@ -179,6 +194,11 @@ export default {
   font-size: 14px;
   color: var(--ui-text);
   cursor: pointer;
+}
+
+.check--disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .cat-chips {

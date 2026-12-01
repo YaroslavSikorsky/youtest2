@@ -183,6 +183,7 @@
 import { getTypes } from "@/api";
 import { typeLabel, typeColor } from "@/utils/labels";
 import { showToast } from "@/composables/toast";
+import { refreshMembers } from "@/composables/space";
 import AppIcon from "@/components/AppIcon.vue";
 
 const EMPTY_SETTINGS = {
@@ -357,6 +358,7 @@ export default {
 
       this.savedSettings = JSON.parse(JSON.stringify(this.settings));
       this.savedMembers = JSON.parse(JSON.stringify(this.members));
+      refreshMembers();
       showToast("Настройки сохранены", "success");
     },
 

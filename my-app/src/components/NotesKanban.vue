@@ -96,6 +96,7 @@ import { getNotes, updateNoteStatus } from "@/api";
 import NoteCard from "./NoteCard.vue";
 import NoteDetailsModal from "./NoteDetailsModal.vue";
 import { isPendingDelete } from "@/composables/pendingDelete";
+import { spaceState, isNoteShared } from "@/composables/space";
 
 export default {
   name: "NotesKanban",
@@ -104,7 +105,8 @@ export default {
   props: {
     userId: { type: String, required: true },
     type: { type: String, default: "" },
-    refreshKey: { type: Number, default: 0 }
+    refreshKey: { type: Number, default: 0 },
+    sharedOnly: { type: Boolean, default: false }
   },
 
   data() {
@@ -117,7 +119,10 @@ export default {
 
   computed: {
     columns() {
-      const visible = this.notes.filter(n => !isPendingDelete(n.id));
+      if (this.sharedOnly) void spaceState.sharedVersion;
+      const visible = this.notes
+          .filter(n => !isPendingDelete(n.id))
+          .filter(n => !this.sharedOnly || isNoteShared(n.id));
       return {
         TODO: visible.filter(n => !n.status || n.status === "TODO"),
         IN_PROGRESS: visible.filter(n => n.status === "IN_PROGRESS"),

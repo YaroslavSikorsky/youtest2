@@ -14,11 +14,17 @@
     <!-- Пустой список -->
     <div v-else-if="visibleNotes.length === 0" class="notes-empty">
       <div class="empty-icon">
-        <AppIcon name="file" />
+        <AppIcon :name="sharedOnly ? 'user' : 'file'" />
       </div>
-      <p class="empty-title">Заметок пока нет</p>
-      <p class="empty-subtitle">Первая мысль, задача или план появятся здесь</p>
-      <button class="btn btn--primary empty-action" @click="$emit('create')">
+      <p class="empty-title">{{ sharedOnly ? "Здесь пока пусто" : "Заметок пока нет" }}</p>
+      <p class="empty-subtitle">
+        {{
+          sharedOnly
+              ? "Откройте свою заметку и включите «Общая с пространством» — она появится здесь"
+              : "Первая мысль, задача или план появятся здесь"
+        }}
+      </p>
+      <button v-if="!sharedOnly" class="btn btn--primary empty-action" @click="$emit('create')">
         Создать первую заметку
       </button>
     </div>
@@ -49,6 +55,7 @@ import NoteCard from "./NoteCard.vue";
 import NoteDetailsModal from "./NoteDetailsModal.vue";
 import AppIcon from "@/components/AppIcon.vue";
 import { isPendingDelete } from "@/composables/pendingDelete";
+import { spaceState, isNoteShared } from "@/composables/space";
 
 export default {
   name: "NotesList",
@@ -57,7 +64,10 @@ export default {
 
   computed: {
     visibleNotes() {
-      return this.notes.filter(n => !isPendingDelete(n.id));
+      const notes = this.notes.filter(n => !isPendingDelete(n.id));
+      if (!this.sharedOnly) return notes;
+      void spaceState.sharedVersion;
+      return notes.filter(n => isNoteShared(n.id));
     }
   },
 
@@ -73,6 +83,10 @@ export default {
     refreshKey: {
       type: Number,
       default: 0
+    },
+    sharedOnly: {
+      type: Boolean,
+      default: false
     }
   },
 
