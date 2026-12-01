@@ -37,36 +37,58 @@
 
       <SpaceStrip v-if="isShared" />
 
-      <nav
-          class="filter-bar"
-          :class="{ 'filter-bar--fade': chipsFade }"
-          ref="filterBar"
-          aria-label="Фильтр по типу"
-          @scroll="updateChipsFade"
-      >
+      <div class="filter-wrap">
         <button
-            class="filter-chip"
-            :class="{ 'filter-chip--active': !selectedType }"
-            :aria-pressed="!selectedType"
-            @click="selectedType = null"
+            v-if="canScrollLeft"
+            type="button"
+            class="filter-arrow filter-arrow--left"
+            aria-label="Предыдущие категории"
+            @click="scrollChips(-1)"
         >
-          Все
-          <span class="filter-chip__count">{{ totalCount }}</span>
+          ‹
         </button>
 
-        <button
-            v-for="t in types"
-            :key="t"
-            class="filter-chip"
-            :class="{ 'filter-chip--active': selectedType === t, 'filter-chip--empty': !typeCounts[t] }"
-            :aria-pressed="selectedType === t"
-            @click="selectedType = t"
+        <nav
+            class="filter-bar"
+            :class="{ 'filter-bar--fade': chipsFade }"
+            ref="filterBar"
+            aria-label="Фильтр по типу"
+            @scroll="updateChipsFade"
         >
-          <span class="type-dot" :style="{ background: typeColor(t) }" aria-hidden="true"></span>
-          {{ typeLabel(t) }}
-          <span class="filter-chip__count">{{ typeCounts[t] || 0 }}</span>
+          <button
+              class="filter-chip"
+              :class="{ 'filter-chip--active': !selectedType }"
+              :aria-pressed="!selectedType"
+              @click="selectedType = null"
+          >
+            Все
+            <span class="filter-chip__count">{{ totalCount }}</span>
+          </button>
+
+          <button
+              v-for="t in types"
+              :key="t"
+              class="filter-chip"
+              :class="{ 'filter-chip--active': selectedType === t, 'filter-chip--empty': !typeCounts[t] }"
+              :aria-pressed="selectedType === t"
+              @click="selectedType = t"
+          >
+            <span class="type-dot" :style="{ background: typeColor(t) }" aria-hidden="true"></span>
+            {{ typeLabel(t) }}
+            <span class="filter-chip__count">{{ typeCounts[t] || 0 }}</span>
+          </button>
+        </nav>
+
+        <button
+            v-if="chipsFade"
+            type="button"
+            class="filter-arrow filter-arrow--right"
+            aria-label="Ещё категории"
+            @click="scrollChips(1)"
+        >
+          ›
         </button>
-      </nav>
+      </div>
 
       <!-- ADD -->
       <AddNote
@@ -128,6 +150,7 @@ export default {
       viewMode: localStorage.getItem("notes:viewMode") || "list",
       allNotes: [],
       chipsFade: false,
+      canScrollLeft: false,
       isMobile: false
     };
   },
@@ -217,6 +240,14 @@ export default {
       const el = this.$refs.filterBar;
       if (!el) return;
       this.chipsFade = el.scrollWidth - el.clientWidth - el.scrollLeft > 4;
+      this.canScrollLeft = el.scrollLeft > 4;
+    },
+
+    scrollChips(direction) {
+      const el = this.$refs.filterBar;
+      if (!el) return;
+      el.scrollBy({ left: direction * 240, behavior: "smooth" });
+      window.setTimeout(this.updateChipsFade, 320);
     },
 
     async loadNotes() {
@@ -312,17 +343,52 @@ export default {
   box-shadow: var(--shadow-sm);
 }
 
-.filter-bar {
-  display: flex;
-  gap: 8px;
+.filter-wrap {
+  position: relative;
   margin-bottom: 28px;
-  padding-bottom: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.filter-bar::-webkit-scrollbar {
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.filter-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
   display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-50%);
+  transition: background-color 0.15s var(--ui-ease), border-color 0.15s var(--ui-ease);
+}
+
+.filter-arrow:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+
+.filter-arrow--left {
+  left: -8px;
+}
+
+.filter-arrow--right {
+  right: -8px;
 }
 
 .filter-bar--fade {
@@ -395,6 +461,25 @@ export default {
 
   .notes-actions .btn {
     width: 100%;
+  }
+
+  .filter-wrap {
+    margin-bottom: 22px;
+  }
+
+  .filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 34px;
+  }
+
+  .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-arrow {
+    display: inline-flex;
   }
 }
 
