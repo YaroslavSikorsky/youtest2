@@ -44,27 +44,39 @@
 
           <transition name="fade">
             <div v-if="dropdownOpen" class="dropdown-menu">
-              <router-link
-                  to="/profile"
-                  class="dropdown-item btn"
-              >
-                Профиль
+              <div class="dropdown-head">
+                <span class="dropdown-head__avatar">{{ userInitial }}</span>
+                <div class="dropdown-head__text">
+                  <span class="dropdown-head__email">{{ user.email }}</span>
+                  <span class="dropdown-head__hint">{{ accountHint }}</span>
+                </div>
+              </div>
+
+              <div class="dropdown-divider"></div>
+
+              <router-link to="/profile" class="dropdown-item">
+                <AppIcon name="user" class="dropdown-item__icon" />
+                <span>Профиль</span>
               </router-link>
 
               <router-link
                   v-for="item in menuItems"
                   :key="item.label"
                   :to="item.path"
-                  class="dropdown-item btn"
+                  class="dropdown-item"
               >
-                {{ item.label }}
+                <AppIcon :name="item.icon" class="dropdown-item__icon" />
+                <span>{{ item.label }}</span>
               </router-link>
 
+              <div class="dropdown-divider"></div>
+
               <button
-                  class="btn btn--ghost dropdown-item"
+                  class="dropdown-item dropdown-item--danger"
                   @click="logout"
               >
-                Выйти
+                <AppIcon name="logout" class="dropdown-item__icon" />
+                <span>Выйти</span>
               </button>
             </div>
           </transition>
@@ -90,10 +102,10 @@ export default {
       dropdownOpen: false,
       space: localStorage.getItem("space:mode") || "me",
       menuItems: [
-        { label: "Заметки", path: "/notes" },
-        { label: "Календарь", path: "/calendar" },
-        { label: "Настройки", path: "/settings" },
-        { label: "Подписка", path: "/payment" }
+        { label: "Заметки", path: "/notes", icon: "pencil" },
+        { label: "Календарь", path: "/calendar", icon: "calendar" },
+        { label: "Настройки", path: "/settings", icon: "settings" },
+        { label: "Подписка", path: "/payment", icon: "card" }
       ]
     };
   },
@@ -101,10 +113,12 @@ export default {
   mounted() {
     this.syncUser();
     document.addEventListener("click", this.handleClickOutside);
+    document.addEventListener("keydown", this.handleKeydown);
   },
 
   beforeUnmount() {
     document.removeEventListener("click", this.handleClickOutside);
+    document.removeEventListener("keydown", this.handleKeydown);
   },
 
   watch: {
@@ -117,6 +131,10 @@ export default {
   computed: {
     userInitial() {
       return this.user?.email?.[0]?.toUpperCase() ?? "?";
+    },
+
+    accountHint() {
+      return this.space === "us" ? "Совместное пространство" : "Личный аккаунт";
     }
   },
 
@@ -140,6 +158,10 @@ export default {
       if (dropdown && !dropdown.contains(e.target)) {
         this.dropdownOpen = false;
       }
+    },
+
+    handleKeydown(e) {
+      if (e.key === "Escape") this.dropdownOpen = false;
     },
 
     logout() {
@@ -273,6 +295,11 @@ export default {
   border-color: var(--ui-text-muted);
 }
 
+.user-trigger[aria-expanded="true"] {
+  background: var(--ui-sage-100);
+  border-color: var(--ui-sage-300);
+}
+
 .user-trigger__avatar {
   display: inline-flex;
   align-items: center;
@@ -306,20 +333,67 @@ export default {
 
 .dropdown-menu {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 10px);
   right: 0;
   left: auto;
+  width: 268px;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-md);
+  border-radius: 18px;
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  min-width: 180px;
-  padding: 6px;
+  padding: 8px;
   z-index: 2000;
-  margin-top: 8px;
   overflow: hidden;
+  transform-origin: top right;
+}
+
+.dropdown-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 10px;
+}
+
+.dropdown-head__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ui-sage-100);
+  color: var(--ui-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dropdown-head__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dropdown-head__email {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-head__hint {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+.dropdown-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--ui-border);
 }
 
 .fade-enter-active, .fade-leave-active {
@@ -331,21 +405,61 @@ export default {
 }
 
 .dropdown-item {
-  justify-content: flex-start;
-  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font-family: inherit;
   font-size: 14px;
+  font-weight: 500;
   color: var(--ui-text);
+  text-align: left;
   text-decoration: none;
-  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s var(--ui-ease), color 0.15s var(--ui-ease);
+}
+
+.dropdown-item__icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--ui-text-muted);
+  transition: color 0.15s var(--ui-ease);
 }
 
 .dropdown-item:hover {
   background: var(--ui-hover);
-  color: var(--ui-text);
 }
 
-.dropdown-menu .dropdown-item:last-child {
+.dropdown-item:hover .dropdown-item__icon {
+  color: var(--ui-primary);
+}
+
+.dropdown-item.router-link-active {
+  background: var(--ui-sage-100);
+  color: var(--ui-primary);
+}
+
+.dropdown-item.router-link-active .dropdown-item__icon {
+  color: var(--ui-primary);
+}
+
+.dropdown-item:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+
+.dropdown-item--danger,
+.dropdown-item--danger .dropdown-item__icon {
   color: #b93a3a;
+}
+
+.dropdown-item--danger:hover {
+  background: rgba(185, 58, 58, 0.08);
 }
 
 @media (max-width: 760px) {
