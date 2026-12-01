@@ -2,22 +2,15 @@
   <div class="note-card" @click="$emit('open', note)">
     <!-- Header -->
     <div class="note-card__header">
-      <span class="note-card__dot" :class="statusClass"></span>
       <div class="note-card__title">{{ note.title || typeLabel(note.type) }}</div>
 
       <!-- Индикаторы -->
       <div class="note-card__badges">
-        <span v-if="note.status === 'DONE'" class="badge badge--done" title="Выполнено">
-          <AppIcon name="check" />
-        </span>
         <span v-if="note.calendar" class="badge badge--calendar" title="В календаре">
           <AppIcon name="calendar" />
         </span>
       </div>
     </div>
-
-    <!-- Text -->
-    <div class="note-card__text">{{ note.text }}</div>
 
     <!-- Footer -->
     <div class="note-card__footer">
@@ -77,7 +70,7 @@ export default {
 .note-card {
   background: var(--ui-surface);
   border-radius: var(--ui-radius-lg);
-  padding: 20px 22px 22px;
+  padding: 18px 20px 20px;
   border: 1px solid var(--ui-border);
   box-shadow: var(--shadow-sm);
   transition:
@@ -86,6 +79,7 @@ export default {
     border-color 0.25s var(--ui-ease);
   display: flex;
   flex-direction: column;
+  gap: 14px;
   cursor: pointer;
   position: relative;
   overflow: hidden;
@@ -101,34 +95,7 @@ export default {
 .note-card__header {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
   gap: 10px;
-}
-
-.note-card__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  transition: background-color 0.2s var(--ui-ease);
-}
-
-.note-card__dot.status--todo {
-  background: #d9a441;
-}
-
-.note-card__dot.status--in_progress {
-  background: var(--ui-accent);
-  animation: pulse 2.4s var(--ui-ease) infinite;
-}
-
-.note-card__dot.status--done {
-  background: #2f9e6e;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
 }
 
 .note-card__title {
@@ -163,28 +130,9 @@ export default {
   height: 14px;
 }
 
-.badge--done {
-  background: #e3f5ec;
-  color: #1d6b4a;
-}
-
 .badge--calendar {
   background: var(--ui-accent-soft);
   font-size: 12px;
-}
-
-/* TEXT */
-.note-card__text {
-  font-size: 14px;
-  color: var(--ui-text-muted);
-  line-height: 1.55;
-  margin-bottom: 16px;
-  max-height: 65px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
 }
 
 /* FOOTER */
@@ -219,34 +167,29 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 3px;
 }
 
 .note-card__status-bar.status--todo {
-  background: #d9a441;
+  background: var(--ui-sage-300);
 }
 
 .note-card__status-bar.status--in_progress {
-  background: var(--ui-accent);
+  background: #b8895a;
 }
 
 .note-card__status-bar.status--done {
-  background: #2f9e6e;
+  background: var(--ui-primary);
 }
 
 /* MOBILE */
 @media (max-width: 640px) {
   .note-card {
-    padding: 16px;
+    padding: 16px 16px 18px;
   }
 
   .note-card__title {
     font-size: 15px;
-  }
-
-  .note-card__text {
-    font-size: 13px;
-    max-height: 60px;
   }
 }
 </style>
