@@ -4,14 +4,15 @@
         type="button"
         class="dp__trigger"
         :aria-expanded="open"
-        @click="open = !open"
+        @click="toggle"
     >
       <AppIcon name="calendar" />
       <span>{{ label }}</span>
     </button>
 
+    <Teleport to="body">
     <transition name="dp">
-      <div v-if="open" class="dp__panel" role="dialog" aria-label="Выбор даты">
+      <div v-if="open" ref="panel" class="dp__panel" role="dialog" aria-label="Выбор даты" :style="panelStyle">
         <header class="dp__head">
           <button type="button" class="dp__nav" aria-label="Предыдущий месяц" @click="shiftMonth(-1)">‹</button>
           <span class="dp__title">{{ monthTitle }}</span>
@@ -41,6 +42,7 @@
         </div>
       </div>
     </transition>
+    </Teleport>
   </div>
 </template>
 
@@ -73,6 +75,7 @@ export default {
     const base = parseLocalDate(this.modelValue) || new Date();
     return {
       open: false,
+      anchor: null,
       month: base.getMonth(),
       year: base.getFullYear(),
       weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
@@ -90,6 +93,21 @@ export default {
 
     monthTitle() {
       return `${MONTHS[this.month]} ${this.year}`;
+    },
+
+    panelStyle() {
+      const rect = this.anchor || { top: 0, bottom: 0, left: 0, width: 0 };
+      const width = 252;
+      const height = 300;
+      const margin = 8;
+      const left = Math.min(
+          Math.max(margin, rect.left + rect.width / 2 - width / 2),
+          window.innerWidth - width - margin
+      );
+      const below = rect.bottom + margin;
+      const fitsBelow = below + height < window.innerHeight;
+      const top = fitsBelow ? below : Math.max(margin, rect.top - height - margin);
+      return { top: `${top}px`, left: `${left}px` };
     },
 
     days() {
@@ -121,14 +139,31 @@ export default {
   mounted() {
     document.addEventListener("click", this.onOutside);
     document.addEventListener("keydown", this.onKeydown);
+    window.addEventListener("resize", this.close);
+    document.addEventListener("scroll", this.close, true);
   },
 
   beforeUnmount() {
     document.removeEventListener("click", this.onOutside);
     document.removeEventListener("keydown", this.onKeydown);
+    window.removeEventListener("resize", this.close);
+    document.removeEventListener("scroll", this.close, true);
   },
 
   methods: {
+    toggle() {
+      if (this.open) {
+        this.close();
+        return;
+      }
+      this.anchor = this.$refs.root.getBoundingClientRect();
+      this.open = true;
+    },
+
+    close() {
+      this.open = false;
+    },
+
     shiftMonth(step) {
       const next = new Date(this.year, this.month + step, 1);
       this.month = next.getMonth();
@@ -143,9 +178,9 @@ export default {
     },
 
     onOutside(event) {
-      if (this.open && this.$refs.root && !this.$refs.root.contains(event.target)) {
-        this.open = false;
-      }
+      if (!this.open) return;
+      const inside = this.$refs.root?.contains(event.target) || this.$refs.panel?.contains(event.target);
+      if (!inside) this.close();
     },
 
     onKeydown(event) {
@@ -188,17 +223,14 @@ export default {
 }
 
 .dp__panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  z-index: 40;
+  position: fixed;
+  z-index: 1200;
   width: 252px;
   padding: 14px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-surface);
   box-shadow: var(--shadow-lg);
-  transform: translateX(-50%);
 }
 
 .dp__head {
@@ -296,6 +328,6 @@ export default {
 .dp-enter-from,
 .dp-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(4px);
+  transform: translateY(4px);
 }
 </style>
