@@ -53,11 +53,9 @@
           </label>
 
           <!-- Выбор даты (только если включен календарь) -->
-          <input
+          <DatePicker
               v-if="localNote.calendar && visibleElements.includes('calendarDate')"
-              type="date"
               v-model="localNote.calendarDate"
-              class="input-date"
           />
 
           <!-- Чекбокс "Сделано" -->
@@ -101,6 +99,7 @@
 <script>
 import { updateNote, deleteNote } from "@/api";
 import AppIcon from "@/components/AppIcon.vue";
+import DatePicker from "@/components/DatePicker.vue";
 import { typeLabel } from "@/utils/labels";
 import { showToast } from "@/composables/toast";
 import { scheduleDelete } from "@/composables/pendingDelete";
@@ -109,7 +108,7 @@ import { spaceState, isNoteShared, toggleNoteShared } from "@/composables/space"
 
 export default {
   name: "NoteDetailsModal",
-  components: { AppIcon },
+  components: { AppIcon, DatePicker },
   props: {
     note: {
       type: Object,
@@ -455,22 +454,6 @@ export default {
 
 .check--disabled input[type="checkbox"] {
   cursor: not-allowed;
-}
-
-.input-date {
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--ui-border);
-  font-size: 14px;
-  background: var(--ui-bg);
-  color: var(--ui-text);
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-
-.input-date:focus {
-  outline: none;
-  border-color: var(--ui-primary);
 }
 
 /* DATE */

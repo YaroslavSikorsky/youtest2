@@ -12,11 +12,15 @@
       <input v-model="title" type="text" maxlength="80" class="input" placeholder="День рождения друга" />
     </label>
 
-    <div class="event-form__row">
-      <label class="field">
+    <div class="event-form__row event-form__row--stacked">
+      <div class="field">
         <span class="field__label">Дата</span>
-        <input v-model="date" type="date" class="input" />
-      </label>
+        <p class="event-form__plate">
+          <AppIcon name="calendar" />
+          <span>{{ prettyDate }}</span>
+          <span class="event-form__plate-note">выбрана в календаре</span>
+        </p>
+      </div>
 
       <label class="field">
         <span class="field__label">Время</span>
@@ -26,7 +30,7 @@
             type="time"
             class="input"
         />
-        <input v-else class="input" value="Весь день" disabled />
+        <p v-else class="event-form__plate event-form__plate--static">Весь день</p>
       </label>
     </div>
 
@@ -77,6 +81,7 @@ import AppIcon from "@/components/AppIcon.vue";
 import { EVENT_CATEGORIES } from "@/utils/events";
 import { showToast } from "@/composables/toast";
 import { spaceState } from "@/composables/space";
+import { parseLocalDate } from "@/utils/date";
 
 export default {
   name: "EventForm",
@@ -103,6 +108,20 @@ export default {
   computed: {
     hasMembers() {
       return spaceState.members.length > 0;
+    },
+
+    prettyDate() {
+      const date = parseLocalDate(this.date);
+      if (!date) return "Дата не выбрана";
+      return date
+          .toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+          .replace(/\s*г\.?$/, "");
+    }
+  },
+
+  watch: {
+    initialDate(value) {
+      this.date = value;
     }
   },
 
@@ -173,6 +192,40 @@ export default {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.event-form__row--stacked {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.event-form__plate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-size: 14px;
+}
+
+.event-form__plate :deep(.app-icon) {
+  width: 15px;
+  height: 15px;
+  color: var(--ui-primary);
+}
+
+.event-form__plate--static {
+  color: var(--ui-text-muted);
+}
+
+.event-form__plate-note {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ui-text-muted);
 }
 
 .field {
