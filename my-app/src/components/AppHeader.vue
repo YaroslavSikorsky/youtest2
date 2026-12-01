@@ -114,11 +114,13 @@ export default {
     this.syncUser();
     document.addEventListener("click", this.handleClickOutside);
     document.addEventListener("keydown", this.handleKeydown);
+    window.addEventListener("user:updated", this.syncUser);
   },
 
   beforeUnmount() {
     document.removeEventListener("click", this.handleClickOutside);
     document.removeEventListener("keydown", this.handleKeydown);
+    window.removeEventListener("user:updated", this.syncUser);
   },
 
   watch: {

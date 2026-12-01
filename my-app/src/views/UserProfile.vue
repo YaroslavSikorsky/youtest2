@@ -1,211 +1,795 @@
 <template>
   <div class="profile-page">
-    <div class="profile-container">
+    <div class="profile-layout">
 
-      <!-- PROFILE CARD -->
-      <div v-if="user" class="profile-card">
-
-        <!-- HEADER -->
-        <div class="profile-header">
-          <div class="avatar">
-            {{ initials || "?" }}
+      <!-- IDENTITY RAIL -->
+      <aside class="identity">
+        <div class="identity__card">
+          <div class="identity__mark">
+            <span class="identity__monogram">{{ initials || emailInitial }}</span>
           </div>
 
-          <div class="profile-main">
-            <h2 class="profile-name">
-              {{ user.firstName || "Без имени" }}
-              {{ user.lastName || "" }}
-            </h2>
-            <p class="profile-email">{{ user.email }}</p>
-          </div>
-        </div>
+          <h1 class="identity__name">{{ displayName }}</h1>
+          <p class="identity__email">{{ user.email }}</p>
 
-        <!-- INFO -->
-        <div class="profile-info">
-          <div class="info-row">
-            <span class="info-label">ID пользователя</span>
-            <span class="info-value muted">{{ user.id }}</span>
+          <div class="identity__tags">
+            <span class="tag">{{ spaceLabel }}</span>
+            <span class="tag tag--quiet">Бесплатный план</span>
           </div>
 
-          <div class="info-row">
-            <span class="info-label">Имя</span>
-            <span class="info-value">{{ user.firstName || "—" }}</span>
-          </div>
+          <dl class="identity__meta">
+            <div class="meta-row">
+              <dt>На сайте с</dt>
+              <dd>{{ memberSince }}</dd>
+            </div>
+            <div class="meta-row">
+              <dt>ID</dt>
+              <dd class="meta-row__id">{{ shortId }}</dd>
+            </div>
+          </dl>
 
-          <div class="info-row">
-            <span class="info-label">Фамилия</span>
-            <span class="info-value">{{ user.lastName || "—" }}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">Email</span>
-            <span class="info-value">{{ user.email }}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">Дата рождения</span>
-            <span class="info-value">{{ user.dateBirthday || "—" }}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">ID списка заметок</span>
-            <span class="info-value">{{ user.idNoteList || "—" }}</span>
-          </div>
-
-          <div class="info-row">
-            <span class="info-label">Дата создания</span>
-            <span class="info-value">{{ user.createdAt || "—" }}</span>
+          <div class="identity__links">
+            <router-link to="/settings" class="identity__link">Настройки</router-link>
+            <router-link to="/payment" class="identity__link">Подписка</router-link>
           </div>
         </div>
+      </aside>
 
-        <!-- ACTIONS -->
-        <div class="profile-actions">
-          <button class="btn btn--primary">
-            Редактировать
-          </button>
-        </div>
-      </div>
+      <!-- EDITABLE FORM -->
+      <form class="profile-form" @submit.prevent="save">
+        <header class="form-head">
+          <div>
+            <h2 class="form-head__title">Профиль</h2>
+            <p class="form-head__hint">Как вас видят в заметках и календаре. Пока видно только вам.</p>
+          </div>
+        </header>
 
-      <!-- LOADING -->
-      <div v-else class="profile-loading">
-        Загрузка профиля...
-      </div>
+        <section class="panel">
+          <h3 class="panel__title">Личные данные</h3>
 
+          <div class="grid-2">
+            <div class="field">
+              <label class="field__label" for="firstName">Имя</label>
+              <input
+                  id="firstName"
+                  v-model.trim="draft.firstName"
+                  class="input"
+                  type="text"
+                  maxlength="40"
+                  autocomplete="given-name"
+                  placeholder="Как к вам обращаться"
+              />
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="lastName">Фамилия</label>
+              <input
+                  id="lastName"
+                  v-model.trim="draft.lastName"
+                  class="input"
+                  type="text"
+                  maxlength="40"
+                  autocomplete="family-name"
+                  placeholder="Необязательно"
+              />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label class="field__label" for="dateBirthday">Дата рождения</label>
+              <input
+                  id="dateBirthday"
+                  v-model="draft.dateBirthday"
+                  class="input"
+                  type="date"
+                  :max="today"
+                  :aria-invalid="Boolean(errors.dateBirthday)"
+              />
+              <p v-if="errors.dateBirthday" class="field__error">{{ errors.dateBirthday }}</p>
+              <p v-else class="field__hint">Пригодится для напоминаний о днях рождения близких.</p>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="city">Город</label>
+              <input
+                  id="city"
+                  v-model.trim="draft.city"
+                  class="input"
+                  type="text"
+                  maxlength="40"
+                  autocomplete="address-level2"
+                  placeholder="Например, Москва"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel__title">О себе</h3>
+
+          <div class="field">
+            <label class="field__label" for="bio">Заметка о себе</label>
+            <textarea
+                id="bio"
+                v-model="draft.bio"
+                class="input textarea"
+                rows="3"
+                maxlength="160"
+                placeholder="Пара слов о том, что для вас важно"
+            ></textarea>
+            <div class="field__foot">
+              <span class="field__hint">Пока её видите только вы.</span>
+              <span class="field__count">{{ (draft.bio || "").length }}/160</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel__title">Напоминания</h3>
+          <p class="panel__hint">Приходят на {{ user.email }}. Отключить можно в любой момент.</p>
+
+          <ul class="switch-list">
+            <li class="switch-row">
+              <div class="switch-row__text">
+                <span class="switch-row__title">События календаря</span>
+                <span class="switch-row__hint">За день до дня рождения и семейной даты</span>
+              </div>
+              <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  :aria-checked="notifications.events"
+                  @click="notifications.events = !notifications.events"
+              >
+                <span class="switch__knob"></span>
+              </button>
+            </li>
+
+            <li class="switch-row">
+              <div class="switch-row__text">
+                <span class="switch-row__title">Заметки с датой</span>
+                <span class="switch-row__hint">Утром в день, на который назначена заметка</span>
+              </div>
+              <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  :aria-checked="notifications.notes"
+                  @click="notifications.notes = !notifications.notes"
+              >
+                <span class="switch__knob"></span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="panel panel--account">
+          <h3 class="panel__title">Аккаунт</h3>
+
+          <div class="account-row">
+            <div class="account-row__text">
+              <span class="account-row__label">Почта</span>
+              <span class="account-row__value">{{ user.email }}</span>
+            </div>
+            <span class="account-row__note">Смена почты — в настройках</span>
+          </div>
+
+          <div class="account-row">
+            <div class="account-row__text">
+              <span class="account-row__label">Пароль</span>
+              <span class="account-row__value">••••••••</span>
+            </div>
+            <button type="button" class="btn btn--ghost account-row__action" disabled>
+              Сменить пароль
+            </button>
+          </div>
+        </section>
+
+        <p class="storage-note">
+          Пока изменения сохраняются в этом браузере. После появления серверного профиля они переедут в аккаунт.
+        </p>
+
+        <transition name="save-bar">
+          <div v-if="dirty" class="save-bar">
+            <span class="save-bar__text">Изменения не сохранены</span>
+            <div class="save-bar__actions">
+              <button type="button" class="btn btn--ghost" @click="reset">Отменить</button>
+              <button type="submit" class="btn btn--primary" :disabled="!isValid">Сохранить</button>
+            </div>
+          </div>
+        </transition>
+      </form>
     </div>
   </div>
 </template>
 
 <script>
+import { showToast } from "@/composables/toast";
+
+const EMPTY_DRAFT = {
+  firstName: "",
+  lastName: "",
+  dateBirthday: "",
+  city: "",
+  bio: ""
+};
+
 export default {
   name: "UserProfile",
 
   data() {
     return {
-      user: null
+      user: {},
+      draft: { ...EMPTY_DRAFT },
+      savedDraft: { ...EMPTY_DRAFT },
+      notifications: { events: true, notes: false },
+      savedNotifications: { events: true, notes: false },
+      space: localStorage.getItem("space:mode") || "me"
     };
-  },
-
-  mounted() {
-    const savedUser = localStorage.getItem("user");
-
-    if (!savedUser) {
-      this.$router.push("/login");
-      return;
-    }
-
-    this.user = JSON.parse(savedUser);
   },
 
   computed: {
     initials() {
-      if (!this.user) return "";
-      const f = this.user.firstName?.[0] || "";
-      const l = this.user.lastName?.[0] || "";
+      const f = this.draft.firstName?.[0] || "";
+      const l = this.draft.lastName?.[0] || "";
       return (f + l).toUpperCase();
+    },
+
+    emailInitial() {
+      return this.user.email?.[0]?.toUpperCase() ?? "?";
+    },
+
+    displayName() {
+      const name = [this.draft.firstName, this.draft.lastName].filter(Boolean).join(" ");
+      return name || "Без имени";
+    },
+
+    spaceLabel() {
+      return this.space === "us" ? "Совместное пространство" : "Личное пространство";
+    },
+
+    memberSince() {
+      const value = this.user.createdAt;
+      if (!value) return "—";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "—";
+      return new Intl.DateTimeFormat("ru-RU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(date);
+    },
+
+    shortId() {
+      return this.user.id ? String(this.user.id).slice(0, 8) : "—";
+    },
+
+    today() {
+      return new Date().toISOString().slice(0, 10);
+    },
+
+    errors() {
+      const errors = {};
+      if (this.draft.dateBirthday && this.draft.dateBirthday > this.today) {
+        errors.dateBirthday = "Дата не может быть в будущем";
+      }
+      return errors;
+    },
+
+    isValid() {
+      return Object.keys(this.errors).length === 0;
+    },
+
+    dirty() {
+      if (!this.user) return false;
+      const fields =
+          JSON.stringify(this.draft) !== JSON.stringify(this.savedDraft) ||
+          JSON.stringify(this.notifications) !== JSON.stringify(this.savedNotifications);
+      return fields;
+    }
+  },
+
+  mounted() {
+    window.addEventListener("beforeunload", this.warnUnsaved);
+    this.load();
+  },
+
+  beforeUnmount() {
+    window.removeEventListener("beforeunload", this.warnUnsaved);
+  },
+
+  methods: {
+    load() {
+      const savedUser = localStorage.getItem("user");
+      if (!savedUser) {
+        this.$router.push("/login");
+        return;
+      }
+
+      this.user = JSON.parse(savedUser);
+
+      const draft = { ...EMPTY_DRAFT };
+      Object.keys(EMPTY_DRAFT).forEach(key => {
+        if (this.user[key]) draft[key] = this.user[key];
+      });
+
+      this.draft = draft;
+      this.savedDraft = { ...draft };
+
+      const savedNotifications = JSON.parse(localStorage.getItem("settings"))?.notifications;
+      if (savedNotifications) {
+        this.notifications = { ...this.notifications, ...savedNotifications };
+      }
+      this.savedNotifications = { ...this.notifications };
+    },
+
+    save() {
+      if (!this.isValid) return;
+
+      const settings = JSON.parse(localStorage.getItem("settings")) || {};
+      localStorage.setItem("settings", JSON.stringify({ ...settings, notifications: this.notifications }));
+
+      const updatedUser = {
+        ...this.user,
+        ...this.draft
+      };
+
+      this.user = updatedUser;
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      this.savedDraft = { ...this.draft };
+      this.savedNotifications = { ...this.notifications };
+
+      window.dispatchEvent(new CustomEvent("user:updated"));
+      showToast("Профиль сохранён", "success");
+    },
+
+    reset() {
+      this.draft = { ...this.savedDraft };
+      this.notifications = { ...this.savedNotifications };
+    },
+
+    warnUnsaved(event) {
+      if (!this.dirty) return;
+      event.preventDefault();
+      event.returnValue = "";
     }
   }
 };
 </script>
 
 <style scoped>
-/* PAGE */
 .profile-page {
   min-height: 100vh;
   background: var(--ui-bg);
+}
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 32px;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: calc(var(--ui-header-h) + 40px) 24px 96px;
+  align-items: start;
+}
+
+/* Identity */
+.identity {
+  position: sticky;
+  top: calc(var(--ui-header-h) + 24px);
+}
+
+.identity__card {
   display: flex;
-  justify-content: center;
-}
-
-/* CONTAINER */
-.profile-container {
-  width: 100%;
-  max-width: 900px;
-  margin: 120px auto 80px;
-  padding: 0 20px;
-}
-
-/* CARD */
-.profile-card {
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px;
   background: var(--ui-surface);
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
-  padding: 32px;
   box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
 }
 
-/* HEADER */
-.profile-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.avatar {
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  background: var(--ui-primary);
-  letter-spacing: 0.02em;
-  color: #fff;
-  font-size: 30px;
-  font-weight: 700;
+.identity__mark {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: linear-gradient(150deg, var(--ui-sage-100), var(--ui-sage-300));
 }
 
-.profile-name {
-  margin: 0;
-  font-size: 26px;
+.identity__monogram {
+  font-size: 30px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ui-primary);
 }
 
-.profile-email {
-  margin-top: 6px;
+.identity__name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ui-text);
+}
+
+.identity__email {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ui-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.identity__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ui-sage-100);
+  color: var(--ui-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tag--quiet {
+  background: var(--ui-surface-muted);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text-muted);
+  font-weight: 500;
+}
+
+.identity__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.meta-row dt {
+  color: var(--ui-text-muted);
+}
+
+.meta-row dd {
+  margin: 0;
+  color: var(--ui-text);
+  font-weight: 500;
+}
+
+.meta-row__id {
+  font-variant-numeric: tabular-nums;
+}
+
+.identity__links {
+  display: flex;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.identity__link {
+  padding: 8px 12px;
+  border-radius: var(--ui-radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-primary);
+  text-decoration: none;
+  background: var(--ui-surface-muted);
+  transition: background-color 0.2s var(--ui-ease);
+}
+
+.identity__link:hover {
+  background: var(--ui-sage-100);
+}
+
+/* Form */
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.form-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.form-head__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ui-text);
+}
+
+.form-head__hint {
+  margin: 6px 0 0;
   font-size: 14px;
   color: var(--ui-text-muted);
 }
 
-/* INFO */
-.profile-info {
+.panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+  padding: 24px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
 }
 
-.info-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
+.panel__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ui-text);
 }
 
-.info-label {
-  color: var(--ui-text-muted);
-}
-
-.info-value {
-  font-weight: 500;
-}
-
-.info-value.muted {
+.panel__hint {
+  margin: -10px 0 0;
   font-size: 13px;
   color: var(--ui-text-muted);
 }
 
-/* ACTIONS */
-.profile-actions {
-  display: flex;
-  justify-content: flex-end;
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
-/* LOADING */
-.profile-loading {
-  margin-top: 140px;
-  text-align: center;
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.field__hint,
+.field__count {
+  font-size: 12px;
   color: var(--ui-text-muted);
-  font-size: 16px;
+}
+
+.field__error {
+  font-size: 12px;
+  color: #b93a3a;
+}
+
+.field__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.textarea {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.5;
+  padding-top: 12px;
+}
+
+/* Switches */
+.switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-muted);
+}
+
+.switch-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.switch-row__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+}
+
+.switch-row__hint {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ui-ease), border-color 0.2s var(--ui-ease);
+}
+
+.switch__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ui-sage-400);
+  transition: transform 0.2s var(--ui-ease), background-color 0.2s var(--ui-ease);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+}
+
+.switch[aria-checked="true"] .switch__knob {
+  background: #fff;
+  transform: translateX(18px);
+}
+
+/* Account */
+.panel--account {
+  gap: 14px;
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-muted);
+}
+
+.account-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-row__label {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+.account-row__value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ui-text);
+  overflow-wrap: anywhere;
+}
+
+.account-row__note {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+  white-space: nowrap;
+}
+
+.account-row__action {
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.storage-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-text-muted);
+}
+
+/* Save bar */
+.save-bar {
+  position: sticky;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-sage-300);
+  box-shadow: var(--shadow-lg);
+}
+
+.save-bar__text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-primary);
+}
+
+.save-bar-enter-active,
+.save-bar-leave-active {
+  transition: opacity 0.2s var(--ui-ease), transform 0.2s var(--ui-ease);
+}
+
+.save-bar-enter-from,
+.save-bar-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.save-bar__actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: calc(var(--ui-header-h) + 24px) 16px 80px;
+  }
+
+  .identity {
+    position: static;
+  }
+
+  .identity__card {
+    padding: 22px 20px;
+  }
+
+  .form-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: 20px;
+  }
+
+  .save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: var(--ui-radius-lg);
+    padding: 14px;
+  }
+
+  .save-bar__actions .btn {
+    flex: 1;
+  }
 }
 </style>
