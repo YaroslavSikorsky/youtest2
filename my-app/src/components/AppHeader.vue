@@ -37,7 +37,10 @@
 
         <div v-if="user" class="user-dropdown" ref="dropdownRef">
           <button class="user-trigger" :aria-expanded="dropdownOpen" aria-label="Меню аккаунта" @click="toggleDropdown">
-            <span class="user-trigger__avatar">{{ userInitial }}</span>
+            <span class="user-trigger__avatar">
+              <img v-if="user.avatar" :src="user.avatar" alt="" class="user-trigger__photo" />
+              <template v-else>{{ userInitial }}</template>
+            </span>
             <span class="user-trigger__email">{{ user.email }}</span>
             <AppIcon name="chevron" class="arrow" :class="{ open: dropdownOpen }" />
           </button>
@@ -45,7 +48,10 @@
           <transition name="fade">
             <div v-if="dropdownOpen" class="dropdown-menu">
               <div class="dropdown-head">
-                <span class="dropdown-head__avatar">{{ userInitial }}</span>
+                <span class="dropdown-head__avatar">
+                  <img v-if="user.avatar" :src="user.avatar" alt="" class="user-trigger__photo" />
+                  <template v-else>{{ userInitial }}</template>
+                </span>
                 <div class="dropdown-head__text">
                   <span class="dropdown-head__email">{{ user.email }}</span>
                   <span class="dropdown-head__hint">{{ accountHint }}</span>
@@ -308,11 +314,18 @@ export default {
   justify-content: center;
   width: 28px;
   height: 28px;
+  overflow: hidden;
   border-radius: 50%;
   background: var(--ui-primary);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
+}
+
+.user-trigger__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .user-trigger__email {
@@ -365,6 +378,7 @@ export default {
   width: 34px;
   height: 34px;
   flex-shrink: 0;
+  overflow: hidden;
   border-radius: 50%;
   background: var(--ui-sage-100);
   color: var(--ui-primary);

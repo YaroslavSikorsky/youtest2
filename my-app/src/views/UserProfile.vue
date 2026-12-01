@@ -5,8 +5,30 @@
       <!-- IDENTITY RAIL -->
       <aside class="identity">
         <div class="identity__card">
-          <div class="identity__mark">
-            <span class="identity__monogram">{{ initials || emailInitial }}</span>
+          <div class="identity__avatar">
+            <button type="button" class="identity__mark" aria-label="Изменить фото профиля" @click="pickAvatar">
+              <img v-if="draft.avatar" :src="draft.avatar" alt="" class="identity__photo" />
+              <span v-else class="identity__monogram">{{ initials || emailInitial }}</span>
+              <span class="identity__mark-hint">Изменить</span>
+            </button>
+
+            <button
+                v-if="draft.avatar"
+                type="button"
+                class="identity__remove"
+                @click="removeAvatar"
+            >
+              Убрать фото
+            </button>
+            <p v-else class="identity__hint">JPG, PNG или WebP до 5 МБ</p>
+
+            <input
+                ref="avatarInput"
+                class="visually-hidden"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                @change="onAvatarPick"
+            />
           </div>
 
           <h1 class="identity__name">{{ displayName }}</h1>
@@ -212,7 +234,8 @@ const EMPTY_DRAFT = {
   lastName: "",
   dateBirthday: "",
   city: "",
-  bio: ""
+  bio: "",
+  avatar: ""
 };
 
 export default {
@@ -349,6 +372,75 @@ export default {
       this.notifications = { ...this.savedNotifications };
     },
 
+    pickAvatar() {
+      this.$refs.avatarInput?.click();
+    },
+
+    removeAvatar() {
+      this.draft.avatar = "";
+    },
+
+    async onAvatarPick(event) {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+
+      if (!file.type.startsWith("image/")) {
+        showToast("Нужен файл изображения", "error");
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("Файл больше 5 МБ", "error");
+        return;
+      }
+
+      try {
+        this.draft.avatar = await this.makeAvatar(file);
+      } catch {
+        showToast("Не удалось обработать фото", "error");
+      }
+    },
+
+    makeAvatar(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = () => {
+          const side = Math.min(image.width, image.height);
+          const size = 512;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+
+          canvas
+              .getContext("2d")
+              .drawImage(
+                  image,
+                  (image.width - side) / 2,
+                  (image.height - side) / 2,
+                  side,
+                  side,
+                  0,
+                  0,
+                  size,
+                  size
+              );
+
+          URL.revokeObjectURL(objectUrl);
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+
+        image.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("decode-error"));
+        };
+
+        image.src = objectUrl;
+      });
+    },
+
     warnUnsaved(event) {
       if (!this.dirty) return;
       event.preventDefault();
@@ -391,14 +483,87 @@ export default {
   box-shadow: var(--shadow-sm);
 }
 
+.identity__avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .identity__mark {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 76px;
   height: 76px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
   border-radius: 24px;
   background: linear-gradient(150deg, var(--ui-sage-100), var(--ui-sage-300));
+  cursor: pointer;
+}
+
+.identity__mark:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+
+.identity__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.identity__mark-hint {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 4px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(52, 69, 54, 0.72);
+  opacity: 0;
+  transition: opacity 0.2s var(--ui-ease);
+}
+
+.identity__mark:hover .identity__mark-hint,
+.identity__mark:focus-visible .identity__mark-hint {
+  opacity: 1;
+}
+
+.identity__remove,
+.identity__hint {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+.identity__remove {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  color: var(--ui-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.identity__remove:hover {
+  color: var(--ui-text);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .identity__monogram {
